@@ -1,0 +1,3449 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>The Ronin of the Spirit Realm — Solo Adventure Gamebook</title>
+  <!-- Tailwind CSS for responsive layout and utility styling -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Atmospheric Serif & Clean Sans Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;800&family=Crimson+Pro:ital,wght@0,400;0,500;0,600;0,700;1,400;1,600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <style>
+    /* ============================================================
+       CUSTOM THEME & ATMOSPHERIC STYLING (SUMI-E INK & LANTERN)
+       ============================================================ */
+    :root {
+      --ink-bg: #0c0d10;
+      --paper-dark: #15171c;
+      --paper-card: #1b1e25;
+      --border-subtle: rgba(255, 255, 255, 0.09);
+      --vermilion: #dc2626;
+      --vermilion-glow: rgba(220, 38, 38, 0.35);
+      --lantern-blue: #38bdf8;
+      --lantern-glow: rgba(56, 189, 248, 0.35);
+      --gold-accent: #eab308;
+      --text-main: #e7e5e4;
+      --text-muted: #a8a29e;
+    }
+
+    body {
+      background-color: var(--ink-bg);
+      color: var(--text-main);
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-image:
+        radial-gradient(circle at 15% 15%, rgba(56, 189, 248, 0.06), transparent 40%),
+        radial-gradient(circle at 85% 80%, rgba(220, 38, 38, 0.07), transparent 45%);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    .font-display {
+      font-family: 'Cinzel', Georgia, serif;
+    }
+
+    .font-prose {
+      font-family: 'Crimson Pro', Georgia, serif;
+      font-size: 1.22rem;
+      line-height: 1.72;
+    }
+
+    .font-prose p {
+      margin-bottom: 1.05rem;
+    }
+
+    .font-prose p:last-child {
+      margin-bottom: 0;
+    }
+
+    /* Subtle floating ash canvas behind UI */
+    #ashCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 0;
+      opacity: 0.45;
+    }
+
+    /* Glassmorphic ink cards */
+    .ink-card {
+      background: linear-gradient(180deg, rgba(27, 30, 37, 0.94) 0%, rgba(19, 21, 27, 0.97) 100%);
+      border: 1px solid var(--border-subtle);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.48);
+    }
+
+    /* Choice buttons with tactile crimson/lantern hover */
+    .choice-btn {
+      background: linear-gradient(135deg, rgba(31, 35, 44, 0.95), rgba(22, 25, 32, 0.98));
+      border: 1px solid rgba(255, 255, 255, 0.11);
+      transition: all 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+      text-align: left;
+    }
+
+    .choice-btn:hover:not(:disabled) {
+      transform: translateY(-2px);
+      border-color: rgba(220, 38, 38, 0.7);
+      box-shadow: 0 6px 20px rgba(220, 38, 38, 0.18);
+      background: linear-gradient(135deg, rgba(44, 29, 34, 0.95), rgba(25, 24, 30, 0.98));
+    }
+
+    .choice-btn.lantern-choice {
+      border-color: rgba(56, 189, 248, 0.35);
+      background: linear-gradient(135deg, rgba(17, 34, 48, 0.92), rgba(16, 23, 34, 0.98));
+    }
+
+    .choice-btn.lantern-choice:hover:not(:disabled) {
+      border-color: rgba(56, 189, 248, 0.85);
+      box-shadow: 0 6px 22px rgba(56, 189, 248, 0.25);
+    }
+
+    .choice-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    /* Animated 2d6 Dice */
+    .die-face {
+      width: 52px;
+      height: 52px;
+      border-radius: 12px;
+      background: linear-gradient(145deg, #f5f5f4, #d6d3d1);
+      color: #1c1917;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Cinzel', serif;
+      font-weight: 800;
+      font-size: 1.5rem;
+      box-shadow: 0 6px 14px rgba(0, 0, 0, 0.55), inset 0 2px 3px #ffffff;
+      border: 2px solid #a8a29e;
+      transition: transform 0.25s ease;
+    }
+
+    .die-face.rolling {
+      animation: diceShake 0.35s ease-in-out infinite;
+    }
+
+    .die-face.crit-six {
+      background: linear-gradient(145deg, #fef08a, #eab308);
+      border-color: #fde047;
+      box-shadow: 0 0 18px rgba(234, 179, 8, 0.65);
+    }
+
+    .die-face.crit-one {
+      background: linear-gradient(145deg, #fca5a5, #dc2626);
+      color: #fff;
+      border-color: #f87171;
+      box-shadow: 0 0 18px rgba(220, 38, 38, 0.65);
+    }
+
+    @keyframes diceShake {
+      0%, 100% { transform: rotate(0deg) scale(1); }
+      25% { transform: rotate(-10deg) scale(1.06); }
+      75% { transform: rotate(10deg) scale(1.06); }
+    }
+
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .animate-passage {
+      animation: fadeSlideUp 0.35s ease-out forwards;
+    }
+
+    .lantern-flame {
+      box-shadow: 0 0 16px var(--lantern-glow);
+    }
+
+    /* Custom subtle scrollbars */
+    ::-webkit-scrollbar {
+      width: 7px;
+      height: 7px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0c0d10;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #2c303a;
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #474d5c;
+    }
+  </style>
+</head>
+<body class="relative selection:bg-red-700/40 selection:text-white">
+  <!-- Ambient Floating Ash / Mist Canvas -->
+  <canvas id="ashCanvas"></canvas>
+
+  <!-- ============================================================
+       TOP NAVIGATION BAR
+       ============================================================ -->
+  <header class="sticky top-0 z-30 backdrop-blur-md bg-[#0c0d10]/85 border-b border-white/10">
+    <div class="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <!-- Inline SVG Torii Gate Emblem -->
+        <div class="w-9 h-9 rounded-lg bg-red-950/70 border border-red-600/40 flex items-center justify-center shrink-0">
+          <svg class="w-5 h-5 text-red-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M2 6c4 1 16 1 20 0M4 10h16M7 6v14M17 6v14M12 6v4" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+        <div class="truncate">
+          <h1 class="font-display text-sm sm:text-base font-bold tracking-wider text-stone-100 truncate">
+            THE RONIN OF THE SPIRIT REALM
+          </h1>
+          <p id="headerSubtitle" class="text-[11px] text-stone-400 tracking-wide uppercase">
+            Solo Adventure Gamebook • 2d6 Edition
+          </p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <!-- Mobile Character Sheet Toggle -->
+        <button id="btnToggleSheet" onclick="toggleMobileSheet()" class="lg:hidden px-3 py-1.5 rounded-lg bg-stone-800/90 hover:bg-stone-700 border border-white/10 text-xs font-semibold text-stone-200 flex items-center gap-1.5">
+          <span>Sheet</span>
+          <span id="mobileHpPill" class="px-1.5 py-0.5 rounded bg-red-900/70 text-red-200 text-[11px]">20</span>
+        </button>
+
+        <button onclick="openRulesModal()" class="px-3 py-1.5 rounded-lg bg-stone-800/80 hover:bg-stone-700 border border-white/10 text-xs font-medium text-stone-200 transition">
+          Rules
+        </button>
+
+        <button id="btnRestartTop" onclick="openConfirmRestart()" class="hidden px-3 py-1.5 rounded-lg bg-stone-900 hover:bg-red-950/80 border border-white/10 hover:border-red-600/50 text-xs font-medium text-stone-300 hover:text-red-200 transition">
+          Restart
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ============================================================
+       MAIN APPLICATION CONTAINER
+       ============================================================ -->
+  <main class="relative z-10 max-w-6xl mx-auto px-4 py-6">
+
+    <!-- SCREEN 1: TITLE & MEMORY LANTERN SETUP -->
+    <section id="setupScreen" class="max-w-3xl mx-auto">
+      <div class="ink-card rounded-2xl p-6 sm:p-10 text-center relative overflow-hidden">
+        <div class="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-transparent via-red-600 to-transparent opacity-80"></div>
+
+        <p class="text-xs uppercase tracking-[0.28em] text-red-400 font-semibold mb-3">A Solo Dark-Fantasy Gamebook</p>
+        <h2 class="font-display text-3xl sm:text-5xl font-extrabold tracking-wide text-stone-100 mb-4 leading-tight">
+          The Ronin of the<br class="hidden sm:inline" /> Spirit Realm
+        </h2>
+        <p class="font-prose text-stone-300 max-w-xl mx-auto mb-8">
+          The Valley of Ash has fallen beneath a creeping corruption. You carry only your rusted <em>daisho</em>, an iron lantern that burns memories instead of oil, and a blade waiting to be judged by the mountain.
+        </p>
+
+        <!-- Resume Save Banner (shown if localStorage save exists) -->
+        <div id="resumeBanner" class="hidden mb-8 p-4 rounded-xl bg-sky-950/40 border border-sky-500/30 flex flex-col sm:flex-row items-center justify-between gap-3 text-left">
+          <div>
+            <p class="text-xs uppercase tracking-wider text-sky-400 font-bold">Saved Journey Found</p>
+            <p id="resumeSummary" class="text-sm text-stone-300 mt-0.5">Section 1 • 20/20 HP</p>
+          </div>
+          <button onclick="resumeSavedGame()" class="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-semibold text-sm shadow-lg shadow-sky-900/40 transition">
+            Continue Journey
+          </button>
+        </div>
+
+        <!-- Memory Lantern Customization -->
+        <div class="text-left bg-black/35 border border-sky-500/25 rounded-xl p-5 sm:p-6 mb-8">
+          <div class="flex items-center gap-2.5 mb-2">
+            <span class="w-3 h-3 rounded-full bg-sky-400 lantern-flame inline-block"></span>
+            <h3 class="font-display text-sm sm:text-base font-bold text-sky-300 tracking-wider uppercase">
+              Prepare Your Lantern of the Unseen
+            </h3>
+          </div>
+          <p class="text-xs sm:text-sm text-stone-400 mb-4">
+            Before entering Kagawa, inscribe <strong>5 personal Memories</strong>. When you ignite the Lantern to pierce illusions or save a soul, one Memory is permanently erased. <em>Memory #5 (Your Own Name) is always burned last.</em>
+          </p>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-[11px] uppercase tracking-wider text-stone-400 mb-1">1. A Loved One’s Face</label>
+              <input id="memInput1" type="text" value="My Mother’s Face" maxlength="45" class="w-full px-3 py-2 rounded-lg bg-stone-900/90 border border-white/10 focus:border-sky-400 focus:outline-none text-sm text-stone-100" />
+            </div>
+            <div>
+              <label class="block text-[11px] uppercase tracking-wider text-stone-400 mb-1">2. Your Origin</label>
+              <input id="memInput2" type="text" value="The Name of My Clan" maxlength="45" class="w-full px-3 py-2 rounded-lg bg-stone-900/90 border border-white/10 focus:border-sky-400 focus:outline-none text-sm text-stone-100" />
+            </div>
+            <div>
+              <label class="block text-[11px] uppercase tracking-wider text-stone-400 mb-1">3. A Moment of Peace</label>
+              <input id="memInput3" type="text" value="Summer Rain in the Garden" maxlength="45" class="w-full px-3 py-2 rounded-lg bg-stone-900/90 border border-white/10 focus:border-sky-400 focus:outline-none text-sm text-stone-100" />
+            </div>
+            <div>
+              <label class="block text-[11px] uppercase tracking-wider text-stone-400 mb-1">4. Your Deepest Regret</label>
+              <input id="memInput4" type="text" value="The Lord I Failed" maxlength="45" class="w-full px-3 py-2 rounded-lg bg-stone-900/90 border border-white/10 focus:border-sky-400 focus:outline-none text-sm text-stone-100" />
+            </div>
+            <div class="sm:col-span-2">
+              <label class="block text-[11px] uppercase tracking-wider text-amber-400 mb-1">5. Your Own Name (Burned Last — Triggers [FORGOTTEN])</label>
+              <input id="memInput5" type="text" value="Kenji of Kagawa" maxlength="45" class="w-full px-3 py-2 rounded-lg bg-stone-900/90 border border-amber-500/30 focus:border-amber-400 focus:outline-none text-sm text-stone-100" />
+            </div>
+          </div>
+        </div>
+
+        <button onclick="startNewGame()" class="w-full sm:w-auto px-10 py-3.5 rounded-xl bg-gradient-to-r from-red-700 to-red-600 hover:from-red-600 hover:to-red-500 text-white font-display font-bold tracking-widest uppercase text-sm sm:text-base shadow-xl shadow-red-950/60 transition transform hover:-translate-y-0.5">
+          Begin the Ascent (Section 1)
+        </button>
+      </div>
+    </section>
+
+    <!-- SCREEN 2: ACTIVE GAMEPLAY LAYOUT -->
+    <section id="gameScreen" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+      <!-- LEFT / MAIN READING & INTERACTION COLUMN -->
+      <div class="lg:col-span-8 space-y-5">
+
+        <!-- Passage Card -->
+        <article id="passageCard" class="ink-card rounded-2xl p-6 sm:p-8 relative overflow-hidden">
+          <div id="passageAccentBar" class="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-red-700 via-red-500 to-transparent"></div>
+
+          <!-- Section Number & Quest Badge -->
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-5 pb-3 border-b border-white/10">
+            <div class="flex items-center gap-2.5">
+              <span id="sectionBadge" class="px-3 py-1 rounded-lg bg-red-950/80 border border-red-600/40 font-display text-xs font-bold tracking-widest text-red-300 uppercase">
+                SECTION 1
+              </span>
+              <span id="sectionTitle" class="font-display text-sm sm:text-base font-bold text-stone-200 tracking-wide">
+                The Ashes of Kagawa
+              </span>
+            </div>
+            <span id="questBadge" class="text-[11px] uppercase tracking-wider text-stone-400 font-semibold">
+              Prologue
+            </span>
+          </div>
+
+          <!-- Status / Event Toast Banner inside Passage -->
+          <div id="eventLogBanner" class="hidden mb-5 p-3.5 rounded-xl bg-amber-950/35 border border-amber-500/30 text-sm text-amber-200 space-y-1"></div>
+
+          <!-- Story Prose -->
+          <div id="passageText" class="font-prose text-stone-200"></div>
+
+          <!-- Interactive Combat Panel (Shown only during combat) -->
+          <div id="combatPanel" class="hidden mt-6 pt-6 border-t border-red-500/25"></div>
+
+          <!-- Interactive Skill Test Panel (Shown during 2d6 tests) -->
+          <div id="testPanel" class="hidden mt-6 pt-6 border-t border-sky-500/25"></div>
+
+          <!-- Interactive Offering Box Shop Panel (HUB_SHOP) -->
+          <div id="shopPanel" class="hidden mt-6 pt-6 border-t border-amber-500/25"></div>
+
+          <!-- Interactive Level Up Panel (End of Quest 1 & 2) -->
+          <div id="levelUpPanel" class="hidden mt-6 pt-6 border-t border-emerald-500/25"></div>
+
+          <!-- Story Choices List -->
+          <div id="choicesContainer" class="mt-7 pt-5 border-t border-white/10 space-y-3"></div>
+        </article>
+      </div>
+
+      <!-- RIGHT SIDEBAR: CHARACTER SHEET & MEMORY LANTERN -->
+      <aside id="characterSidebar" class="hidden lg:block lg:col-span-4 space-y-4 lg:sticky lg:top-20">
+        <!-- Core Stats Card -->
+        <div class="ink-card rounded-2xl p-5">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="font-display text-xs font-bold uppercase tracking-widest text-stone-300">Character Sheet</h3>
+            <button onclick="toggleMobileSheet()" class="lg:hidden text-xs text-stone-400 hover:text-white">Close ✕</button>
+          </div>
+
+          <!-- Health Bar -->
+          <div class="mb-4">
+            <div class="flex justify-between items-baseline mb-1">
+              <span class="text-xs font-semibold uppercase tracking-wider text-stone-400">Health (HP)</span>
+              <span id="statHpText" class="text-sm font-bold text-red-400">20 / 20</span>
+            </div>
+            <div class="w-full h-3 rounded-full bg-stone-900 border border-white/10 overflow-hidden">
+              <div id="statHpBar" class="h-full bg-gradient-to-r from-red-700 to-red-500 transition-all duration-300" style="width: 100%"></div>
+            </div>
+          </div>
+
+          <!-- Stat Grid -->
+          <div class="grid grid-cols-3 gap-2 mb-3">
+            <div class="bg-black/35 border border-white/5 rounded-xl p-2.5 text-center">
+              <div class="text-[10px] uppercase tracking-wider text-stone-400">Speed</div>
+              <div id="statSpeed" class="text-base font-bold text-stone-100 mt-0.5">+1</div>
+            </div>
+            <div class="bg-black/35 border border-white/5 rounded-xl p-2.5 text-center">
+              <div class="text-[10px] uppercase tracking-wider text-stone-400">Brawn</div>
+              <div id="statBrawn" class="text-base font-bold text-stone-100 mt-0.5">+1</div>
+            </div>
+            <div class="bg-black/35 border border-white/5 rounded-xl p-2.5 text-center">
+              <div class="text-[10px] uppercase tracking-wider text-stone-400">Spirit</div>
+              <div id="statSpirit" class="text-base font-bold text-stone-100 mt-0.5">+1</div>
+            </div>
+            <div class="bg-black/35 border border-white/5 rounded-xl p-2.5 text-center">
+              <div class="text-[10px] uppercase tracking-wider text-stone-400">Damage</div>
+              <div id="statDmg" class="text-base font-bold text-red-300 mt-0.5">2</div>
+            </div>
+            <div class="bg-black/35 border border-white/5 rounded-xl p-2.5 text-center">
+              <div class="text-[10px] uppercase tracking-wider text-stone-400">Armor</div>
+              <div id="statArmor" class="text-base font-bold text-sky-300 mt-0.5">0</div>
+            </div>
+            <div class="bg-black/35 border border-white/5 rounded-xl p-2.5 text-center">
+              <div class="text-[10px] uppercase tracking-wider text-stone-400">Gold</div>
+              <div id="statGold" class="text-base font-bold text-amber-400 mt-0.5">0</div>
+            </div>
+          </div>
+
+          <!-- Karma Meter -->
+          <div class="flex items-center justify-between px-3 py-2 rounded-xl bg-black/35 border border-white/5 text-xs">
+            <span class="uppercase tracking-wider text-stone-400 font-semibold">Karma</span>
+            <span id="statKarma" class="font-bold text-stone-200">0 (Neutral)</span>
+          </div>
+        </div>
+
+        <!-- Equipment & Consumables Card -->
+        <div class="ink-card rounded-2xl p-5 space-y-4">
+          <div>
+            <h4 class="font-display text-xs font-bold uppercase tracking-widest text-stone-300 mb-2.5">Equipment</h4>
+            <div class="space-y-1.5 text-xs">
+              <div class="flex justify-between gap-2 bg-black/30 px-3 py-2 rounded-lg border border-white/5">
+                <span class="text-stone-400">Weapon</span>
+                <span id="eqWeapon" class="font-semibold text-stone-100 text-right">Rusted Daisho (2 Dmg)</span>
+              </div>
+              <div class="flex justify-between gap-2 bg-black/30 px-3 py-2 rounded-lg border border-white/5">
+                <span class="text-stone-400">Body</span>
+                <span id="eqBody" class="font-semibold text-stone-100 text-right">Tattered Robes (0 Arm)</span>
+              </div>
+              <div class="flex justify-between items-center gap-2 bg-black/30 px-3 py-2 rounded-lg border border-white/5">
+                <span class="text-stone-400">Accessory</span>
+                <div class="text-right">
+                  <span id="eqAccessory" class="font-semibold text-stone-100">None</span>
+                  <button id="btnSwapAccessory" onclick="swapAccessory()" class="hidden ml-2 px-1.5 py-0.5 rounded bg-stone-700 hover:bg-stone-600 text-[10px] text-sky-300">Swap</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Consumables (with out-of-combat use button for Poultice) -->
+          <div>
+            <h4 class="font-display text-xs font-bold uppercase tracking-widest text-stone-300 mb-2">Backpack & Consumables</h4>
+            <div id="consumablesList" class="space-y-1.5 text-xs text-stone-300"></div>
+            <div id="questItemsList" class="flex flex-wrap gap-1.5 mt-2.5"></div>
+          </div>
+
+          <!-- Keywords & Seals -->
+          <div>
+            <h4 class="font-display text-xs font-bold uppercase tracking-widest text-stone-300 mb-2">Keywords & Seals</h4>
+            <div id="keywordsList" class="flex flex-wrap gap-1.5 text-[11px]"></div>
+          </div>
+        </div>
+
+        <!-- Memory Lantern Card -->
+        <div class="ink-card rounded-2xl p-5 border-sky-500/25">
+          <div class="flex items-center justify-between mb-3">
+            <div class="flex items-center gap-2">
+              <span id="lanternOrb" class="w-2.5 h-2.5 rounded-full bg-sky-400 lantern-flame"></span>
+              <h4 class="font-display text-xs font-bold uppercase tracking-widest text-sky-300">Lantern of the Unseen</h4>
+            </div>
+            <span id="memoriesCount" class="text-[11px] font-semibold text-sky-400">5 / 5 Left</span>
+          </div>
+          <ol id="memoriesList" class="space-y-1.5 text-xs"></ol>
+        </div>
+      </aside>
+    </section>
+  </main>
+
+  <!-- ============================================================
+       MODALS (MEMORY BURN, RULES, RESTART CONFIRMATION)
+       ============================================================ -->
+
+  <!-- Memory Burn Modal -->
+  <div id="memoryModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="ink-card max-w-md w-full rounded-2xl p-6 border-sky-400/40 shadow-2xl shadow-sky-950/60">
+      <div class="flex items-center gap-2.5 mb-2">
+        <span class="w-3 h-3 rounded-full bg-sky-400 lantern-flame"></span>
+        <h3 class="font-display text-base font-bold text-sky-300 uppercase tracking-wider">Feed the Lantern</h3>
+      </div>
+      <p id="memoryModalDesc" class="text-sm text-stone-300 mb-4">
+        Choose one Memory to burn permanently. Once crossed out, it is excised from your mind forever.
+      </p>
+      <div id="memoryModalChoices" class="space-y-2 mb-4"></div>
+      <button id="memoryModalCancel" onclick="closeMemoryModal()" class="w-full py-2 rounded-xl bg-stone-800 hover:bg-stone-700 text-xs font-semibold text-stone-300 transition">
+        Cancel
+      </button>
+    </div>
+  </div>
+
+  <!-- Rules Reference Modal -->
+  <div id="rulesModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="ink-card max-w-xl w-full max-h-[85vh] overflow-y-auto rounded-2xl p-6 border-white/15">
+      <div class="flex items-center justify-between pb-3 mb-4 border-b border-white/10">
+        <h3 class="font-display text-lg font-bold text-stone-100">The Ronin’s Code (2d6 Rules)</h3>
+        <button onclick="closeRulesModal()" class="text-stone-400 hover:text-white text-lg px-2">✕</button>
+      </div>
+      <div class="space-y-3 text-sm text-stone-300 leading-relaxed">
+        <p><strong class="text-red-400">Combat (2d6 + Speed vs Defense):</strong> Roll 2d6 + Speed. Meet or beat the enemy’s Defense to deal your Weapon Damage and take <strong>0 Damage</strong>. Miss, and the enemy strikes back for <em>Enemy Damage minus your Armor</em> (min 1).</p>
+        <p><strong class="text-amber-400">Criticals:</strong> Natural <strong>Double 6s</strong> always hit for Double Damage. Natural <strong>Double 1s</strong> always miss.</p>
+        <p><strong class="text-sky-400">Special Tags:</strong> <em>Spirit Damage</em> bypasses Armor (reduced only by Spirit Ward). <em>Armored (-1)</em> and <em>Incorporeal (half physical dmg)</em> are ignored by the Sanctified Katana and Spirit Talismans.</p>
+        <p><strong class="text-sky-300">The Memory Lantern:</strong> You hold 5 Memories. Slots #1–#4 must be burned first. Burning your first Memory grants <code>[SCARRED]</code>. Burning Memory #5 (<em>Your Own Name</em>) triggers <code>[FORGOTTEN]</code>, locking in the Hollow Ending.</p>
+        <p><strong class="text-emerald-400">Karma & Sanctuary:</strong> Karma +1 or higher is Merciful; 0 is Neutral; -1 or lower is Cold. Your progress auto-saves on every passage, and visiting the Broken Shrine Hub creates a checkpoint.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Custom Confirm Restart Modal (No window.confirm!) -->
+  <div id="restartModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="ink-card max-w-sm w-full rounded-2xl p-6 text-center border-red-500/30">
+      <h3 class="font-display text-base font-bold text-stone-100 mb-2">Restart Your Journey?</h3>
+      <p class="text-sm text-stone-400 mb-5">This will return you to the title screen and erase your current progress.</p>
+      <div class="flex gap-3">
+        <button onclick="closeRestartModal()" class="flex-1 py-2.5 rounded-xl bg-stone-800 hover:bg-stone-700 text-sm font-semibold text-stone-200">Cancel</button>
+        <button onclick="confirmRestart()" class="flex-1 py-2.5 rounded-xl bg-red-700 hover:bg-red-600 text-sm font-semibold text-white">Restart</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================================================
+       GAME ENGINE & ALL 85 PASSAGES (JAVASCRIPT)
+       ============================================================ -->
+  <script>
+    /* ------------------------------------------------------------
+       1. AMBIENT FLOATING ASH PARTICLE CANVAS
+       ------------------------------------------------------------ */
+    (function initAshCanvas() {
+      const canvas = document.getElementById('ashCanvas');
+      const ctx = canvas.getContext('2d');
+      let w, h, particles = [];
+
+      function resize() {
+        w = canvas.width = window.innerWidth;
+        h = canvas.height = window.innerHeight;
+      }
+
+      function createParticles() {
+        particles = [];
+        const count = Math.min(48, Math.floor(window.innerWidth / 28));
+        for (let i = 0; i < count; i++) {
+          particles.push({
+            x: Math.random() * w,
+            y: Math.random() * h,
+            r: Math.random() * 2 + 0.6,
+            vx: (Math.random() - 0.3) * 0.35,
+            vy: Math.random() * 0.45 + 0.15,
+            alpha: Math.random() * 0.55 + 0.15,
+            blue: Math.random() > 0.82
+          });
+        }
+      }
+
+      function loop() {
+        ctx.clearRect(0, 0, w, h);
+        for (const p of particles) {
+          p.x += p.vx;
+          p.y += p.vy;
+          if (p.y > h + 5) { p.y = -5; p.x = Math.random() * w; }
+          if (p.x > w + 5) p.x = -5;
+          if (p.x < -5) p.x = w + 5;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+          ctx.fillStyle = p.blue ? `rgba(56, 189, 248, ${p.alpha})` : `rgba(214, 211, 209, ${p.alpha * 0.7})`;
+          ctx.fill();
+        }
+        requestAnimationFrame(loop);
+      }
+
+      window.addEventListener('resize', () => { resize(); createParticles(); });
+      window.addEventListener('load', () => { resize(); createParticles(); loop(); });
+    })();
+
+    /* ------------------------------------------------------------
+       2. SECTION NUMBER MAP (FROM MASTER ASSEMBLY KEY: 1–85)
+       ------------------------------------------------------------ */
+    const SECTION_NUMBERS = {
+      PRO_01_RUINS: 1, OTA_06_BOG_TRACK: 2, FOR_07C_SHADOW_SUTRA: 3, PRO_08A_RESPECT: 4,
+      HUB_KEEPER_CURSE: 5, OTA_04_SCARECROW: 6, SUM_03_GAUNTLET: 7, FOR_05A_TANUKI_GOLD: 8,
+      OTA_10_FIGHT_HANA: 9, PRO_03_GAKI_OBSERVE: 10, FOR_09B_HEART: 11, OTA_02B_PRESS: 12,
+      SUM_06A_LANTERN_PURGE: 13, FOR_03_MAZE: 14, DEATH: 15, HUB_COURTYARD: 16,
+      OTA_08B_QUESTION: 17, PRO_05A_WOODEN_DOG: 18, FOR_10_SOJOBO_BOSS: 19, SUM_02_BLEEDING_PATH: 20,
+      OTA_12A_NEW_ORDER: 21, HUB_TEA_GREEN: 22, FOR_01A_GHOST_PATH: 23, PRO_02_GAKI_AMBUSH: 24,
+      OTA_02_VILLAGE: 25, SUM_07_YUMI_PHASE1: 26, FOR_07A_SHADOW_FIGHT: 27, OTA_05_GRANARY: 28,
+      PRO_07_GHOST_BRIDGE: 29, HUB_SHOP: 30, SUM_09_FINAL_CHOICE: 31, OTA_07_MIRE: 32,
+      SUM_04_AKUMA: 33, PRO_05_CACHE: 34, FOR_09A_STRENGTH: 35, OTA_09_CAMP: 36,
+      HUB_KEEPER: 37, FOR_06_TANUKI_FIGHT: 38, END_A_IRON_SENTINEL: 39, PRO_04_GAKI_HONOR: 40,
+      OTA_11_MERCY_HANA: 41, SUM_01_OPEN_GATE: 42, FOR_02_KODAMA_SHRINE: 43, OTA_12_GUARDS: 44,
+      PRO_08_SHRINE_GATE: 45, HUB_TEA: 46, FOR_08_SCROLL: 47, OTA_13B_BOSS_MERCY: 48,
+      SUM_08_VOID_PHASE2: 49, FOR_12_SOJOBO_TRUTH: 50, FOR_01_EDGE: 51, PRO_06_LANDSLIDE: 52,
+      OTA_08A_ASSASSINATE: 53, FOR_04_STONE_TRAP: 54, HUB_KEEPER_WHO: 55, SUM_05_RESTING_PLACE: 56,
+      OTA_04A_CREST: 57, END_B_GHOST_IN_RAIN: 58, FOR_07B_SHADOW_LANTERN: 59, PRO_05B_GOLD_POUCH: 60,
+      OTA_03_PREP: 61, FOR_05_TANUKI: 62, SUM_02A_LANTERN_VANGUARD: 63, HUB_TEA_PLUM: 64,
+      OTA_10A_DUTY_AFTERMATH: 65, FOR_09_SOJOBO: 66, OTA_07A_DIVE: 67, SUM_06_SANCTUM: 68,
+      FOR_09C_LEAF: 69, OTA_02A_ACCEPT: 70, FOR_11_ILLUSION: 71, OTA_01_APPROACH: 72,
+      PRO_08B_COLD: 73, OTA_13A_BOSS_BUTCHER: 74, HUB_KEEPER_AKUMA: 75, FOR_07_JIZO_CLEARING: 76,
+      OTA_08_SENTRY: 77, END_D_HOLLOW: 78, OTA_09B_STANDOFF: 79, OTA_05A_GRANARY_LANTERN: 80,
+      FOR_05B_TANUKI_MEMORY: 81, OTA_08C_SNEAK: 82, OTA_14_CLEANSING: 83, FOR_04B_THICKET: 84,
+      END_C_DAWN_KAGAWA: 85
+    };
+
+    const SAVE_KEY = 'ronin_spirit_realm_save_v22';
+
+    /* ------------------------------------------------------------
+       3. GAME STATE & CORE HELPERS
+       ------------------------------------------------------------ */
+    let state = null;
+    let activeMemoryCallback = null;
+
+    function createDefaultState(customMemories) {
+      return {
+        section: 'PRO_01_RUINS',
+        hp: 20,
+        maxHp: 20,
+        speed: 1,
+        brawn: 1,
+        spirit: 1,
+        gold: 0,
+        karma: 0,
+        weapon: { id: 'rusted_daisho', name: 'Rusted Daisho', dmg: 2, speedBonus: 0, sanctified: false },
+        body: { id: 'tattered_robes', name: 'Tattered Robes', armor: 0, spiritWard: false },
+        accessory: null,
+        ownedAccessories: [],
+        consumables: { poultice: 0, whetstone: 0, talisman: 0, incense: 0, strawCharm: 0 },
+        questItems: [],
+        keywords: [],
+        memories: customMemories,
+        tempSpeedBuff: 0,
+        dogUsedThisQuest: false,
+        visited: {
+          otaVillage: false,
+          scarecrow: false,
+          granary: false,
+          hubFireOut: false,
+          sojoboIllusionDone: false,
+          vanguardPurged: false,
+          yumiTruthBonus: false,
+          sojoboAdvantage: false,
+          sojoboHeartBonus: false,
+          levelUpDone: false
+        },
+        events: [],
+        combat: null,
+        savedSojoboCombat: null,
+        test: null,
+        hubCheckpoint: null
+      };
+    }
+
+    // Helper stat getters
+    const getSpeed = () => state.speed + (state.weapon ? state.weapon.speedBonus : 0) + state.tempSpeedBuff;
+    const getBrawn = () => state.brawn;
+    const getSpirit = () => state.spirit + (hasQuestItem('The Starving Buddha') ? 1 : 0) + (state.accessory && state.accessory.id === 'fan_galeforce' ? 1 : 0);
+    const getArmor = () => (state.body ? state.body.armor : 0);
+    const hasSpiritWard = () => !!(state.body && state.body.spiritWard);
+    const getWeaponDamage = () => (state.weapon ? state.weapon.dmg : 2) + (state.combat && state.combat.whetstoneActive ? 1 : 0);
+    const isSanctified = () => !!(state.weapon && state.weapon.sanctified);
+
+    const hasKeyword = (kw) => state.keywords.includes(kw);
+    const addKeyword = (kw) => { if (!state.keywords.includes(kw)) state.keywords.push(kw); };
+    const removeKeyword = (kw) => { state.keywords = state.keywords.filter(k => k !== kw); };
+
+    const hasQuestItem = (item) => state.questItems.includes(item);
+    const addQuestItem = (item) => { if (!state.questItems.includes(item)) state.questItems.push(item); };
+
+    const remainingMemories = () => state.memories.filter(m => !m.burned);
+    const hasRemainingMemory = () => remainingMemories().length > 0;
+
+    function addEvent(msg) {
+      state.events.push(msg);
+    }
+
+    function changeHp(delta) {
+      state.hp = Math.max(0, Math.min(state.maxHp, state.hp + delta));
+    }
+
+    function changeKarma(delta) {
+      state.karma += delta;
+    }
+
+    function grantAccessory(accObj) {
+      if (!state.ownedAccessories.some(a => a.id === accObj.id)) {
+        state.ownedAccessories.push(accObj);
+      }
+      state.accessory = accObj;
+    }
+
+    function swapAccessory() {
+      if (state.combat) return;
+      if (state.ownedAccessories.length < 2) return;
+      const idx = state.ownedAccessories.findIndex(a => state.accessory && a.id === state.accessory.id);
+      const next = state.ownedAccessories[(idx + 1) % state.ownedAccessories.length];
+      state.accessory = next;
+      renderSidebar();
+      saveGame();
+    }
+
+    function usePoulticeOutsideCombat() {
+      if (state.combat || state.consumables.poultice <= 0 || state.hp >= state.maxHp) return;
+      state.consumables.poultice--;
+      changeHp(8);
+      addEvent('Applied a Healing Poultice (+8 HP).');
+      renderSidebar();
+      renderEventBanner();
+      saveGame();
+    }
+
+    function saveGame() {
+      try {
+        localStorage.setItem(SAVE_KEY, JSON.stringify(state));
+      } catch (e) { /* Ignore storage errors in sandboxed iframes */ }
+    }
+
+    function saveHubCheckpoint() {
+      try {
+        const clone = JSON.parse(JSON.stringify(state));
+        clone.hubCheckpoint = null;
+        clone.combat = null;
+        clone.test = null;
+        state.hubCheckpoint = clone;
+      } catch (e) {}
+    }
+
+    function roll1d6() {
+      return Math.floor(Math.random() * 6) + 1;
+    }
+
+    function roll2d6() {
+      const d1 = roll1d6();
+      const d2 = roll1d6();
+      return { d1, d2, sum: d1 + d2 };
+    }
+
+    /* ------------------------------------------------------------
+       4. MEMORY LANTERN BURN FLOW (ENFORCES #1-#4 BEFORE #5)
+       ------------------------------------------------------------ */
+    function openMemoryBurnModal(description, onBurnComplete, allowCancel = true) {
+      activeMemoryCallback = onBurnComplete;
+      const modal = document.getElementById('memoryModal');
+      const desc = document.getElementById('memoryModalDesc');
+      const list = document.getElementById('memoryModalChoices');
+      const cancelBtn = document.getElementById('memoryModalCancel');
+
+      desc.textContent = description;
+      cancelBtn.classList.toggle('hidden', !allowCancel);
+      list.innerHTML = '';
+
+      const firstFourAvailable = state.memories.filter(m => m.id <= 4 && !m.burned);
+      const eligible = firstFourAvailable.length > 0
+        ? firstFourAvailable
+        : state.memories.filter(m => m.id === 5 && !m.burned);
+
+      eligible.forEach(mem => {
+        const isFinal = mem.id === 5;
+        const btn = document.createElement('button');
+        btn.className = `w-full text-left p-3 rounded-xl border transition ${
+          isFinal
+            ? 'bg-amber-950/50 border-amber-500/60 hover:bg-amber-900/60 text-amber-100'
+            : 'bg-sky-950/40 border-sky-500/30 hover:bg-sky-900/50 text-sky-100'
+        }`;
+        btn.innerHTML = `
+          <div class="text-[10px] uppercase tracking-wider ${isFinal ? 'text-amber-400' : 'text-sky-400'} font-bold">
+            Memory #${mem.id} — ${mem.label} ${isFinal ? '(FINAL MEMORY — TRIGGERS [FORGOTTEN])' : ''}
+          </div>
+          <div class="text-sm font-semibold mt-0.5">"${escapeHtml(mem.text)}"</div>
+        `;
+        btn.onclick = () => executeMemoryBurn(mem.id);
+        list.appendChild(btn);
+      });
+
+      modal.classList.remove('hidden');
+    }
+
+    function executeMemoryBurn(memId) {
+      const mem = state.memories.find(m => m.id === memId);
+      if (!mem || mem.burned) return;
+      const wasFirstBurn = state.memories.every(m => !m.burned);
+      mem.burned = true;
+
+      addEvent(`Burned Memory #${mem.id}: "${mem.text}".`);
+      if (wasFirstBurn) {
+        addKeyword('SCARRED');
+        addEvent('Gained keyword [SCARRED].');
+      }
+      if (mem.id === 5) {
+        addKeyword('FORGOTTEN');
+        addEvent('Your own name turned to ash. Gained [FORGOTTEN] — your mind is now hollow.');
+      }
+
+      closeMemoryModal();
+      const cb = activeMemoryCallback;
+      activeMemoryCallback = null;
+      if (cb) cb(mem);
+    }
+
+    function closeMemoryModal() {
+      document.getElementById('memoryModal').classList.add('hidden');
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    /* ------------------------------------------------------------
+       5. COMBAT ENGINE (2d6 PLAYER-FACING WITH ALL BOSS MECHANICS)
+       ------------------------------------------------------------ */
+    function startCombat(config) {
+      state.combat = {
+        id: config.id,
+        title: config.title,
+        enemies: config.enemies.map((e, i) => ({
+          uid: i,
+          name: e.name,
+          def: e.def,
+          hp: e.hp,
+          maxHp: e.hp,
+          dmg: e.dmg,
+          spiritDmg: !!e.spiritDmg,
+          armored: e.armored || 0,
+          incorporeal: !!e.incorporeal
+        })),
+        selectedTarget: 0,
+        round: 1,
+        advantage: !!config.advantage,
+        doubleFirstHit: !!config.doubleFirstHit,
+        winHpThreshold: config.winHpThreshold || 0, // e.g., 6 for Yumi
+        whetstoneActive: false,
+        galeUsed: false,
+        galeArmed: false,
+        fanUsed: false,
+        screamDisabled: false,
+        special: config.special || null, // 'DRUNKEN_MIST', 'SCREAM_DEAD', 'HANA_ASSIST', 'AERIAL_ACE', 'VOID_GAZE', 'GAUNTLET'
+        waves: config.waves || null,
+        currentWaveIdx: config.currentWaveIdx || 0,
+        pendingMiss: null, // Holds miss details while offering Dog / Fan / Incense reactions
+        voidGazePending: false,
+        log: config.introLog ? [config.introLog] : ['Combat begins! Choose your target and roll 2d6 + Speed.'],
+        lastRoll: null,
+        onWin: config.onWin,
+        onLose: config.onLose || 'DEATH'
+      };
+
+      // Handle Advantage automatically on Round 1
+      if (state.combat.advantage) {
+        const target = state.combat.enemies[0];
+        let dmg = getWeaponDamage();
+        if (state.combat.doubleFirstHit) dmg *= 2;
+        dmg = applyEnemyDefenses(target, dmg, false);
+        target.hp = Math.max(0, target.hp - dmg);
+        state.combat.log.push(`ADVANTAGE! Your opening strike hits ${target.name} automatically for ${dmg} Damage!`);
+        if (state.combat.special === 'SCREAM_DEAD' && !state.combat.screamDisabled) {
+          changeHp(-1);
+          state.combat.log.push(`Scream of the Dead lashes back for 1 Spirit Damage!`);
+        }
+        state.combat.advantage = false;
+        state.combat.round = 2;
+        checkPostActionState();
+      }
+    }
+
+    function applyEnemyDefenses(enemy, rawDmg, isMagic) {
+      if (isMagic || isSanctified()) return Math.max(1, rawDmg);
+      let d = rawDmg;
+      if (enemy.incorporeal) d = Math.floor(d / 2);
+      if (enemy.armored) d -= enemy.armored;
+      return Math.max(1, d);
+    }
+
+    function getLivingEnemies() {
+      return state.combat ? state.combat.enemies.filter(e => e.hp > 0) : [];
+    }
+
+    function ensureValidTarget() {
+      const living = getLivingEnemies();
+      if (living.length === 0) return;
+      if (!living.some(e => e.uid === state.combat.selectedTarget)) {
+        state.combat.selectedTarget = living[0].uid;
+      }
+    }
+
+    function combatSelectTarget(uid) {
+      if (!state.combat || state.combat.pendingMiss || state.combat.voidGazePending) return;
+      state.combat.selectedTarget = uid;
+      renderCombatPanel();
+    }
+
+    function combatUseWhetstone() {
+      if (!state.combat || state.combat.whetstoneActive || state.consumables.whetstone <= 0) return;
+      state.consumables.whetstone--;
+      state.combat.whetstoneActive = true;
+      state.combat.log.push('You draw a Warrior’s Whetstone along your blade (+1 Weapon Damage for this combat).');
+      renderSidebar();
+      renderCombatPanel();
+      saveGame();
+    }
+
+    function combatArmGaleSlash() {
+      if (!state.combat || state.combat.galeUsed || !hasKeyword('GALE_SLASH') || state.combat.galeArmed) return;
+      state.combat.galeArmed = true;
+      state.combat.log.push('Gale Slash armed! Your next roll gains +2 and can strike flying enemies.');
+      renderCombatPanel();
+    }
+
+    function combatUseTalisman() {
+      if (!state.combat || state.consumables.talisman <= 0 || state.combat.pendingMiss || state.combat.voidGazePending) return;
+      ensureValidTarget();
+      const target = state.combat.enemies.find(e => e.uid === state.combat.selectedTarget);
+      if (!target || target.hp <= 0) return;
+
+      state.consumables.talisman--;
+      target.hp = Math.max(0, target.hp - 4);
+      state.combat.lastRoll = null;
+      state.combat.log.push(`Round ${state.combat.round}: Spirit Talisman flares! Deals 4 automatic Spirit Damage to ${target.name} (ignores defenses).`);
+      advanceRoundAfterPlayerHit();
+    }
+
+    function combatUseLanternButcher() {
+      if (!state.combat || state.combat.special !== 'SCREAM_DEAD' || state.combat.screamDisabled || !hasRemainingMemory()) return;
+      openMemoryBurnModal(
+        'Ignite the Lantern to silence the Screaming Dead and deal 4 automatic Spirit Damage to the Powered Rot-Wolf.',
+        () => {
+          state.combat.screamDisabled = true;
+          const target = state.combat.enemies[0];
+          target.hp = Math.max(0, target.hp - 4);
+          state.combat.log.push('Sapphire fire purifies the trapped spirits! Deals 4 Spirit Damage and permanently disables Scream of the Dead!');
+          renderSidebar();
+          checkPostActionState();
+          renderCombatPanel();
+          saveGame();
+        },
+        true
+      );
+    }
+
+    function combatBraceAerial() {
+      if (!state.combat) return;
+      changeHp(-1);
+      state.combat.lastRoll = null;
+      state.combat.log.push(`Round ${state.combat.round} (Aerial Ace): You brace against Sojobo’s diving wind-blades and take 1 Damage.`);
+      if (state.hp <= 0) {
+        finishCombatLoss();
+        return;
+      }
+      state.combat.round++;
+      renderSidebar();
+      renderCombatPanel();
+      saveGame();
+    }
+
+    function combatRollAttack() {
+      if (!state.combat || state.combat.pendingMiss || state.combat.voidGazePending) return;
+      ensureValidTarget();
+      const target = state.combat.enemies.find(e => e.uid === state.combat.selectedTarget);
+      if (!target) return;
+
+      const r = roll2d6();
+      const galeBonus = state.combat.galeArmed ? 2 : 0;
+      if (state.combat.galeArmed) {
+        state.combat.galeArmed = false;
+        state.combat.galeUsed = true;
+      }
+      const speedMod = getSpeed();
+      const total = r.sum + speedMod + galeBonus;
+      const isDoubleSix = (r.d1 === 6 && r.d2 === 6);
+      const isDoubleOne = (r.d1 === 1 && r.d2 === 1);
+      const hit = isDoubleSix || (!isDoubleOne && total >= target.def);
+
+      state.combat.lastRoll = { ...r, speedMod, galeBonus, total, targetDef: target.def, hit, isDoubleSix, isDoubleOne };
+
+      if (hit) {
+        let rawDmg = getWeaponDamage();
+        if (isDoubleSix) rawDmg *= 2;
+        const dealt = applyEnemyDefenses(target, rawDmg, false);
+        target.hp = Math.max(0, target.hp - dealt);
+
+        const critNote = isDoubleSix ? ' PERFECT CUT (Double 6s)!' : '';
+        state.combat.log.push(`Round ${state.combat.round}: Rolled ${r.d1}+${r.d2} + ${speedMod}${galeBonus ? '+2' : ''} = ${total} vs Def ${target.def}.${critNote} Hit ${target.name} for ${dealt} Damage!`);
+
+        if (state.combat.special === 'SCREAM_DEAD' && !state.combat.screamDisabled) {
+          changeHp(-1);
+          state.combat.log.push('Scream of the Dead lashes out for 1 Spirit Damage!');
+        }
+
+        advanceRoundAfterPlayerHit();
+      } else {
+        // Check Hana's Assist on every 3rd round
+        if (state.combat.special === 'HANA_ASSIST' && state.combat.round % 3 === 0) {
+          const boss = state.combat.enemies[0];
+          boss.hp = Math.max(0, boss.hp - 2);
+          state.combat.log.push(`Round ${state.combat.round}: Rolled ${total} (Miss) — but Hana flanks the Rot-Wolf! You take 0 Damage and Hana deals 2 bonus Damage!`);
+          advanceRoundAfterPlayerHit(true);
+          return;
+        }
+
+        // Compute potential incoming damage
+        const living = getLivingEnemies();
+        const isSpirit = living.some(e => e.spiritDmg);
+        const rawIncoming = living.reduce((acc, e) => acc + e.dmg, 0);
+        let finalIncoming = rawIncoming;
+        if (isSpirit) {
+          if (hasSpiritWard()) finalIncoming = Math.max(1, rawIncoming - 1);
+        } else {
+          finalIncoming = Math.max(1, rawIncoming - getArmor());
+        }
+        if (state.combat.special === 'DRUNKEN_MIST' && isDoubleOne) {
+          finalIncoming += 1;
+        }
+
+        // Check if player has reaction tools (Dog reroll, Fan negate, or Incense Ward vs Spirit)
+        const canDog = hasQuestItem('Carved Wooden Dog') && !state.dogUsedThisQuest;
+        const canFan = state.accessory && state.accessory.id === 'fan_galeforce' && !state.combat.fanUsed;
+        const canIncense = isSpirit && state.consumables.incense > 0;
+
+        if (canDog || canFan || canIncense) {
+          state.combat.pendingMiss = {
+            incomingDmg: finalIncoming,
+            isSpirit,
+            isDoubleOne,
+            canDog,
+            canFan,
+            canIncense
+          };
+          renderCombatPanel();
+          saveGame();
+        } else {
+          applyMissDamage(finalIncoming, isDoubleOne);
+        }
+      }
+    }
+
+    function combatReactDog() {
+      if (!state.combat || !state.combat.pendingMiss) return;
+      state.dogUsedThisQuest = true;
+      state.combat.pendingMiss = null;
+      state.combat.log.push('You clutch the Carved Wooden Dog — re-rolling your failed attack!');
+      renderSidebar();
+      combatRollAttack();
+    }
+
+    function combatReactFan() {
+      if (!state.combat || !state.combat.pendingMiss) return;
+      state.combat.fanUsed = true;
+      state.combat.pendingMiss = null;
+      state.combat.log.push(`Round ${state.combat.round}: You whip open the Fan of Galeforce, blowing the enemy back and taking 0 Damage!`);
+      state.combat.round++;
+      prepareNextRoundStart();
+      renderSidebar();
+      renderCombatPanel();
+      saveGame();
+    }
+
+    function combatReactIncense() {
+      if (!state.combat || !state.combat.pendingMiss) return;
+      state.consumables.incense--;
+      state.combat.pendingMiss = null;
+      state.combat.log.push(`Round ${state.combat.round}: You burn an Incense Ward, reducing the incoming Spirit attack to 0 Damage!`);
+      state.combat.round++;
+      prepareNextRoundStart();
+      renderSidebar();
+      renderCombatPanel();
+      saveGame();
+    }
+
+    function combatAcceptMiss() {
+      if (!state.combat || !state.combat.pendingMiss) return;
+      const pm = state.combat.pendingMiss;
+      state.combat.pendingMiss = null;
+      applyMissDamage(pm.incomingDmg, pm.isDoubleOne);
+    }
+
+    function applyMissDamage(dmg, isDoubleOne) {
+      changeHp(-dmg);
+      const stumbleNote = isDoubleOne ? ' STUMBLE (Double 1s)!' : '';
+      state.combat.log.push(`Round ${state.combat.round}: Missed!${stumbleNote} You take ${dmg} Damage.`);
+      if (state.hp <= 0) {
+        finishCombatLoss();
+        return;
+      }
+      state.combat.round++;
+      prepareNextRoundStart();
+      renderSidebar();
+      renderCombatPanel();
+      saveGame();
+    }
+
+    function advanceRoundAfterPlayerHit(hanaAlreadyTriggered = false) {
+      if (state.combat.special === 'HANA_ASSIST' && !hanaAlreadyTriggered && state.combat.round % 3 === 0) {
+        const boss = state.combat.enemies[0];
+        if (boss.hp > 0) {
+          boss.hp = Math.max(0, boss.hp - 2);
+          state.combat.log.push('Hana flanks the beast on Round ' + state.combat.round + ', slashing for 2 bonus Damage!');
+        }
+      }
+      if (!checkPostActionState()) {
+        state.combat.round++;
+        prepareNextRoundStart();
+        renderSidebar();
+        renderCombatPanel();
+        saveGame();
+      }
+    }
+
+    function prepareNextRoundStart() {
+      if (!state.combat) return;
+      if (state.combat.special === 'VOID_GAZE' && state.combat.round % 2 === 0) {
+        state.combat.voidGazePending = true;
+      }
+    }
+
+    function checkPostActionState() {
+      if (state.hp <= 0) {
+        finishCombatLoss();
+        return true;
+      }
+
+      // Check Yumi restraint win condition (HP <= 6)
+      if (state.combat.winHpThreshold > 0 && state.combat.enemies[0].hp <= state.combat.winHpThreshold) {
+        const winDest = state.combat.onWin;
+        state.combat = null;
+        addEvent('The black chains shatter! Yumi drops free into the shallow water.');
+        goToSection(winDest);
+        return true;
+      }
+
+      // Check Sojobo mid-fight split (HP <= 8 and > 0, once only)
+      if (state.combat.special === 'AERIAL_ACE' && !state.visited.sojoboIllusionDone && state.combat.enemies[0].hp <= 8 && state.combat.enemies[0].hp > 0) {
+        state.visited.sojoboIllusionDone = true;
+        state.combat.round++;
+        state.savedSojoboCombat = state.combat;
+        state.combat = null;
+        goToSection('FOR_11_ILLUSION');
+        return true;
+      }
+
+      // Check if all current enemies defeated
+      if (getLivingEnemies().length === 0) {
+        // If Gauntlet has more waves
+        if (state.combat.waves && state.combat.currentWaveIdx + 1 < state.combat.waves.length) {
+          state.combat.currentWaveIdx++;
+          const nextWave = state.combat.waves[state.combat.currentWaveIdx];
+          state.combat.enemies = [{ ...nextWave, uid: 0, maxHp: nextWave.hp }];
+          state.combat.selectedTarget = 0;
+          state.combat.log.push(`Wave cleared! Next foe steps forward: ${nextWave.name}!`);
+          state.combat.round++;
+          renderSidebar();
+          renderCombatPanel();
+          saveGame();
+          return true;
+        }
+
+        const winDest = state.combat.onWin;
+        state.combat = null;
+        goToSection(winDest);
+        return true;
+      }
+
+      ensureValidTarget();
+      return false;
+    }
+
+    function finishCombatLoss() {
+      const loseDest = state.combat.onLose;
+      state.combat = null;
+      if (loseDest === 'TANUKI_DEFEAT') {
+        state.hp = 10;
+        let penaltyMsg = 'You wake up at the foggy fork with 10 Health.';
+        // Lose 1 non-quest item or 15 Gold
+        const consKeys = ['poultice', 'whetstone', 'talisman', 'incense', 'strawCharm'].filter(k => state.consumables[k] > 0);
+        if (consKeys.length > 0) {
+          state.consumables[consKeys[0]]--;
+          penaltyMsg = `The Tanuki giggles and pockets one of your supplies! Restored to 10 Health.`;
+        } else if (state.gold >= 15) {
+          state.gold -= 15;
+          penaltyMsg = 'The Tanuki giggles and steals 15 Gold from your pouch! Restored to 10 Health.';
+        } else if (state.gold > 0) {
+          state.gold = 0;
+          penaltyMsg = 'The Tanuki giggles and empties your coin pouch! Restored to 10 Health.';
+        }
+        addEvent(penaltyMsg);
+        goToSection('FOR_03_MAZE');
+      } else {
+        goToSection('DEATH');
+      }
+    }
+
+    /* Void Gaze Sacrifice Handler (Oni of Void Even Rounds) */
+    function resolveVoidGazeDamage() {
+      const dmg = hasSpiritWard() ? 1 : 2;
+      changeHp(-dmg);
+      state.combat.voidGazePending = false;
+      state.combat.log.push(`Round ${state.combat.round} (Void Gaze): You endure the Unmaking and take ${dmg} Spirit Damage.`);
+      if (state.hp <= 0) {
+        finishCombatLoss();
+        return;
+      }
+      renderSidebar();
+      renderCombatPanel();
+      saveGame();
+    }
+
+    function resolveVoidGazeSacrifice(type, key) {
+      if (type === 'consumable') {
+        state.consumables[key]--;
+        state.combat.log.push(`Void Gaze erases 1 ${key} from your pack!`);
+      } else if (type === 'keyword') {
+        removeKeyword(key);
+        state.combat.log.push(`Void Gaze erases [${key}] from your story!`);
+      } else if (type === 'accessory') {
+        const name = state.accessory.name;
+        state.ownedAccessories = state.ownedAccessories.filter(a => a.id !== state.accessory.id);
+        state.accessory = state.ownedAccessories[0] || null;
+        state.combat.log.push(`Void Gaze unmakes your ${name}!`);
+      } else if (type === 'body') {
+        const name = state.body.name;
+        state.body = { id: 'tattered_robes', name: 'Tattered Robes', armor: 0, spiritWard: false };
+        state.combat.log.push(`Void Gaze shreds your ${name}!`);
+      } else if (type === 'weapon') {
+        const name = state.weapon.name;
+        state.weapon = { id: 'rusted_daisho', name: 'Rusted Daisho', dmg: 2, speedBonus: 0, sanctified: false };
+        state.combat.log.push(`Void Gaze shatters your ${name}! (Reverted to 2 Damage).`);
+      }
+      state.combat.voidGazePending = false;
+      renderSidebar();
+      renderCombatPanel();
+      saveGame();
+    }
+
+    function renderCombatPanel() {
+      const panel = document.getElementById('combatPanel');
+      if (!state.combat) {
+        panel.classList.add('hidden');
+        return;
+      }
+      panel.classList.remove('hidden');
+      const c = state.combat;
+      const isAerialRound = (c.special === 'AERIAL_ACE' && c.round % 2 === 0);
+
+      // Enemy Cards HTML
+      const enemiesHtml = c.enemies.map(e => {
+        const alive = e.hp > 0;
+        const selected = c.selectedTarget === e.uid && alive;
+        const pct = Math.max(0, Math.round((e.hp / e.maxHp) * 100));
+        const tags = [];
+        if (e.spiritDmg) tags.push('<span class="px-1.5 py-0.5 rounded bg-sky-900/70 text-sky-300 text-[10px]">Spirit Dmg</span>');
+        if (e.armored) tags.push(`<span class="px-1.5 py-0.5 rounded bg-stone-700 text-stone-200 text-[10px]">Armored -${e.armored}</span>`);
+        if (e.incorporeal) tags.push('<span class="px-1.5 py-0.5 rounded bg-purple-900/70 text-purple-200 text-[10px]">Incorporeal</span>');
+        if (c.winHpThreshold > 0) tags.push(`<span class="px-1.5 py-0.5 rounded bg-amber-900/70 text-amber-200 text-[10px]">Reduce to ${c.winHpThreshold} HP</span>`);
+
+        return `
+          <div onclick="combatSelectTarget(${e.uid})" class="p-3.5 rounded-xl border transition cursor-pointer ${
+            !alive ? 'opacity-40 bg-stone-900/40 border-white/5'
+            : selected ? 'bg-red-950/40 border-red-500/80 shadow-lg shadow-red-950/40'
+            : 'bg-black/35 border-white/10 hover:border-white/25'
+          }">
+            <div class="flex justify-between items-center gap-2 mb-1.5">
+              <div class="font-display text-sm font-bold ${alive ? 'text-stone-100' : 'line-through text-stone-500'}">
+                ${selected && c.enemies.length > 1 ? '▸ ' : ''}${escapeHtml(e.name)}
+              </div>
+              <div class="text-xs font-bold text-red-300">${e.hp} / ${e.maxHp} HP</div>
+            </div>
+            <div class="w-full h-2 rounded-full bg-stone-900 overflow-hidden mb-2">
+              <div class="h-full bg-gradient-to-r from-red-700 to-rose-500 transition-all" style="width:${pct}%"></div>
+            </div>
+            <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-stone-400">
+              <span>Def <strong class="text-stone-200">${e.def}</strong> • Dmg <strong class="text-stone-200">${e.dmg}</strong></span>
+              <div class="flex flex-wrap gap-1">${tags.join('')}</div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      // Dice Roll Display
+      let diceHtml = '';
+      if (c.lastRoll) {
+        const lr = c.lastRoll;
+        const c1 = lr.isDoubleSix ? 'crit-six' : (lr.isDoubleOne ? 'crit-one' : '');
+        diceHtml = `
+          <div class="flex items-center justify-center gap-4 my-4 p-3 rounded-xl bg-black/40 border border-white/10">
+            <div class="die-face ${c1}">${lr.d1}</div>
+            <div class="die-face ${c1}">${lr.d2}</div>
+            <div class="text-left text-xs sm:text-sm">
+              <div class="text-stone-400">Roll ${lr.sum} + Speed ${lr.speedMod}${lr.galeBonus ? ' + Gale 2' : ''} = <strong class="text-white text-base">${lr.total}</strong></div>
+              <div class="font-bold ${lr.hit ? 'text-emerald-400' : 'text-red-400'}">
+                ${lr.isDoubleSix ? 'PERFECT CUT! (Double Damage)' : lr.isDoubleOne ? 'STUMBLE! (Auto Miss)' : lr.hit ? 'STRIKE LANDED!' : `MISSED (Needed ${lr.targetDef})`}
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      // Action Area (Void Gaze / Pending Miss Reactions / Normal Turn)
+      let actionHtml = '';
+      if (c.voidGazePending) {
+        const sacrifices = [];
+        ['poultice', 'whetstone', 'talisman', 'incense', 'strawCharm'].forEach(k => {
+          if (state.consumables[k] > 0) {
+            sacrifices.push(`<button onclick="resolveVoidGazeSacrifice('consumable','${k}')" class="px-3 py-1.5 rounded-lg bg-purple-950/70 hover:bg-purple-900 border border-purple-400/40 text-xs text-purple-100">Sacrifice 1 ${k}</button>`);
+          }
+        });
+        state.keywords.forEach(kw => {
+          if (kw !== 'FORGOTTEN') {
+            sacrifices.push(`<button onclick="resolveVoidGazeSacrifice('keyword','${kw}')" class="px-3 py-1.5 rounded-lg bg-purple-950/70 hover:bg-purple-900 border border-purple-400/40 text-xs text-purple-100">Erase [${kw}]</button>`);
+          }
+        });
+        if (state.accessory) {
+          sacrifices.push(`<button onclick="resolveVoidGazeSacrifice('accessory','acc')" class="px-3 py-1.5 rounded-lg bg-purple-950/70 hover:bg-purple-900 border border-purple-400/40 text-xs text-purple-100">Sacrifice ${escapeHtml(state.accessory.name)}</button>`);
+        }
+        if (state.body && state.body.id !== 'tattered_robes') {
+          sacrifices.push(`<button onclick="resolveVoidGazeSacrifice('body','body')" class="px-3 py-1.5 rounded-lg bg-purple-950/70 hover:bg-purple-900 border border-purple-400/40 text-xs text-purple-100">Sacrifice ${escapeHtml(state.body.name)}</button>`);
+        }
+        if (state.weapon && state.weapon.id !== 'rusted_daisho') {
+          sacrifices.push(`<button onclick="resolveVoidGazeSacrifice('weapon','weapon')" class="px-3 py-1.5 rounded-lg bg-purple-950/70 hover:bg-purple-900 border border-purple-400/40 text-xs text-purple-100">Sacrifice ${escapeHtml(state.weapon.name)}</button>`);
+        }
+
+        const vgDmg = hasSpiritWard() ? 1 : 2;
+        actionHtml = `
+          <div class="p-4 rounded-xl bg-purple-950/40 border border-purple-500/50 space-y-3">
+            <div class="text-xs font-bold uppercase tracking-wider text-purple-300">Void Gaze (Round ${c.round})</div>
+            <p class="text-sm text-stone-200">The Oni’s purple eye splits open! Sacrifice one piece of your journey OR take ${vgDmg} Spirit Damage.</p>
+            <div class="flex flex-wrap gap-2">
+              <button onclick="resolveVoidGazeDamage()" class="px-4 py-2 rounded-xl bg-red-800 hover:bg-red-700 text-xs font-bold text-white">Endure (${vgDmg} Spirit Dmg)</button>
+              ${sacrifices.join('')}
+            </div>
+          </div>
+        `;
+      } else if (c.pendingMiss) {
+        const pm = c.pendingMiss;
+        actionHtml = `
+          <div class="p-4 rounded-xl bg-amber-950/40 border border-amber-500/50 space-y-3">
+            <div class="text-xs font-bold uppercase tracking-wider text-amber-300">Your Guard Slipped — Incoming ${pm.incomingDmg} ${pm.isSpirit ? 'Spirit ' : ''}Damage!</div>
+            <div class="flex flex-wrap gap-2">
+              ${pm.canDog ? `<button onclick="combatReactDog()" class="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-500 text-xs font-bold text-white">Re-roll with Carved Wooden Dog</button>` : ''}
+              ${pm.canFan ? `<button onclick="combatReactFan()" class="px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-xs font-bold text-white">Negate with Fan of Galeforce (0 Dmg)</button>` : ''}
+              ${pm.canIncense ? `<button onclick="combatReactIncense()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-bold text-white">Burn Incense Ward (0 Dmg)</button>` : ''}
+              <button onclick="combatAcceptMiss()" class="px-4 py-2 rounded-xl bg-stone-800 hover:bg-stone-700 text-xs font-semibold text-stone-200">Take ${pm.incomingDmg} Damage</button>
+            </div>
+          </div>
+        `;
+      } else {
+        // Normal turn buttons
+        const extraBtns = [];
+        if (!c.whetstoneActive && state.consumables.whetstone > 0) {
+          extraBtns.push(`<button onclick="combatUseWhetstone()" class="px-3 py-2 rounded-xl bg-stone-800 hover:bg-stone-700 border border-white/10 text-xs font-semibold text-amber-300">Apply Whetstone (+1 Dmg)</button>`);
+        }
+        if (hasKeyword('GALE_SLASH') && !c.galeUsed && !c.galeArmed) {
+          extraBtns.push(`<button onclick="combatArmGaleSlash()" class="px-3 py-2 rounded-xl bg-sky-900/70 hover:bg-sky-800 border border-sky-400/40 text-xs font-semibold text-sky-200">Arm Gale Slash (+2 & Anti-Air)</button>`);
+        }
+        if (state.consumables.talisman > 0) {
+          extraBtns.push(`<button onclick="combatUseTalisman()" class="px-3 py-2 rounded-xl bg-indigo-900/70 hover:bg-indigo-800 border border-indigo-400/40 text-xs font-semibold text-indigo-200">Use Spirit Talisman (4 Auto Dmg)</button>`);
+        }
+        if (c.special === 'SCREAM_DEAD' && !c.screamDisabled && hasRemainingMemory()) {
+          extraBtns.push(`<button onclick="combatUseLanternButcher()" class="px-3 py-2 rounded-xl bg-sky-950 hover:bg-sky-900 border border-sky-400/60 text-xs font-semibold text-sky-300">Lantern: Burn Memory (4 Dmg & Silence Scream)</button>`);
+        }
+
+        if (isAerialRound && !c.galeArmed) {
+          actionHtml = `
+            <div class="p-3.5 rounded-xl bg-sky-950/35 border border-sky-500/30 mb-3 text-xs text-sky-200">
+              <strong>Aerial Ace (Even Round ${c.round}):</strong> Sojobo hovers high out of melee reach! Arm <em>Gale Slash</em>, use a <em>Spirit Talisman</em>, or Brace for 1 Damage.
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button onclick="combatBraceAerial()" class="px-5 py-2.5 rounded-xl bg-stone-700 hover:bg-stone-600 text-sm font-bold text-white">Brace & Defend (Take 1 Dmg)</button>
+              ${extraBtns.join('')}
+            </div>
+          `;
+        } else {
+          actionHtml = `
+            <div class="flex flex-wrap items-center gap-2.5">
+              <button onclick="combatRollAttack()" class="px-6 py-3 rounded-xl bg-gradient-to-r from-red-700 to-red-600 hover:from-red-600 hover:to-red-500 text-white font-display font-bold tracking-wider text-sm shadow-lg shadow-red-950/50 transition">
+                Roll Attack (2d6 + ${getSpeed()}${c.galeArmed ? ' + 2' : ''})
+              </button>
+              ${extraBtns.join('')}
+            </div>
+          `;
+        }
+      }
+
+      const recentLog = c.log.slice(-4).map(l => `<div class="text-xs text-stone-300">• ${escapeHtml(l)}</div>`).join('');
+
+      panel.innerHTML = `
+        <div class="flex items-center justify-between mb-3">
+          <h4 class="font-display text-sm font-bold uppercase tracking-widest text-red-400">⚔ ${escapeHtml(c.title)} — Round ${c.round}</h4>
+          ${c.special === 'HANA_ASSIST' ? '<span class="text-[11px] px-2 py-0.5 rounded bg-emerald-950/80 border border-emerald-500/40 text-emerald-300">Hana Assists Every 3rd Round</span>' : ''}
+          ${c.special === 'SCREAM_DEAD' && !c.screamDisabled ? '<span class="text-[11px] px-2 py-0.5 rounded bg-red-950/80 border border-red-500/40 text-red-300">Scream: 1 Spirit Dmg/Hit</span>' : ''}
+        </div>
+        <div class="grid grid-cols-1 ${c.enemies.length > 1 ? 'sm:grid-cols-2' : ''} gap-3 mb-4">
+          ${enemiesHtml}
+        </div>
+        ${diceHtml}
+        ${actionHtml}
+        <div class="mt-4 p-3 rounded-xl bg-black/30 border border-white/5 space-y-1">
+          ${recentLog}
+        </div>
+      `;
+    }
+
+    /* ------------------------------------------------------------
+       6. SKILL TEST ENGINE (2d6 + STAT vs TN, WITH CHARM & DOG)
+       ------------------------------------------------------------ */
+    function startSkillTest(config) {
+      state.test = {
+        statName: config.statName, // 'Speed', 'Brawn', 'Spirit'
+        tn: config.tn,
+        prompt: config.prompt,
+        onPass: config.onPass,
+        onFail: config.onFail,
+        roll: null,
+        resolved: false
+      };
+      renderTestPanel();
+      renderChoices([]);
+    }
+
+    function executeSkillTestRoll() {
+      if (!state.test) return;
+      const t = state.test;
+      const mod = t.statName === 'Speed' ? getSpeed() : (t.statName === 'Brawn' ? getBrawn() : getSpirit());
+      const r = roll2d6();
+      const total = r.sum + mod;
+      const passed = total >= t.tn;
+      t.roll = { ...r, mod, total, passed };
+
+      if (passed) {
+        t.resolved = true;
+        renderTestPanel();
+      } else {
+        const canDog = hasQuestItem('Carved Wooden Dog') && !state.dogUsedThisQuest;
+        const canCharm = state.consumables.strawCharm > 0;
+        if (!canDog && !canCharm) {
+          t.resolved = true;
+        }
+        renderTestPanel();
+      }
+    }
+
+    function testUseStrawCharm() {
+      if (!state.test || state.consumables.strawCharm <= 0) return;
+      state.consumables.strawCharm--;
+      addEvent('Used Woven Straw Charm to pass the Skill Test automatically!');
+      const cb = state.test.onPass;
+      state.test = null;
+      renderSidebar();
+      cb();
+    }
+
+    function testUseDogReroll() {
+      if (!state.test || !hasQuestItem('Carved Wooden Dog') || state.dogUsedThisQuest) return;
+      state.dogUsedThisQuest = true;
+      addEvent('Clutched the Carved Wooden Dog to re-roll the Skill Test!');
+      renderSidebar();
+      executeSkillTestRoll();
+    }
+
+    function testContinueResult(passed) {
+      if (!state.test) return;
+      const cb = passed ? state.test.onPass : state.test.onFail;
+      state.test = null;
+      cb();
+    }
+
+    function renderTestPanel() {
+      const panel = document.getElementById('testPanel');
+      if (!state.test) {
+        panel.classList.add('hidden');
+        return;
+      }
+      panel.classList.remove('hidden');
+      const t = state.test;
+      const mod = t.statName === 'Speed' ? getSpeed() : (t.statName === 'Brawn' ? getBrawn() : getSpirit());
+
+      if (!t.roll) {
+        panel.innerHTML = `
+          <div class="p-4 rounded-xl bg-sky-950/35 border border-sky-500/40 space-y-3">
+            <div class="text-xs font-bold uppercase tracking-widest text-sky-300">Skill Test: ${t.statName} (Target Number ${t.tn})</div>
+            <p class="text-sm text-stone-200">${escapeHtml(t.prompt)}</p>
+            <div class="flex flex-wrap gap-2.5">
+              <button onclick="executeSkillTestRoll()" class="px-5 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-display font-bold text-sm">
+                Roll 2d6 + ${t.statName} (+${mod})
+              </button>
+              ${state.consumables.strawCharm > 0 ? `<button onclick="testUseStrawCharm()" class="px-4 py-2.5 rounded-xl bg-amber-700 hover:bg-amber-600 text-xs font-bold text-white">Spend Woven Straw Charm (Auto-Pass)</button>` : ''}
+            </div>
+          </div>
+        `;
+      } else {
+        const r = t.roll;
+        const canDog = !r.passed && hasQuestItem('Carved Wooden Dog') && !state.dogUsedThisQuest;
+        const canCharm = !r.passed && state.consumables.strawCharm > 0;
+
+        panel.innerHTML = `
+          <div class="p-4 rounded-xl bg-black/40 border ${r.passed ? 'border-emerald-500/50' : 'border-red-500/50'} space-y-3">
+            <div class="flex items-center gap-4">
+              <div class="die-face">${r.d1}</div>
+              <div class="die-face">${r.d2}</div>
+              <div>
+                <div class="text-xs text-stone-400">Roll ${r.sum} + ${t.statName} ${r.mod} = <strong class="text-white text-base">${r.total}</strong> vs TN ${t.tn}</div>
+                <div class="font-display font-bold text-sm ${r.passed ? 'text-emerald-400' : 'text-red-400'}">
+                  ${r.passed ? 'TEST PASSED!' : 'TEST FAILED'}
+                </div>
+              </div>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              ${r.passed ? `<button onclick="testContinueResult(true)" class="px-5 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white font-semibold text-sm">Continue →</button>` : ''}
+              ${canDog ? `<button onclick="testUseDogReroll()" class="px-4 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-500 text-white font-bold text-xs">Re-roll with Carved Wooden Dog</button>` : ''}
+              ${canCharm ? `<button onclick="testUseStrawCharm()" class="px-4 py-2.5 rounded-xl bg-amber-700 hover:bg-amber-600 text-white font-bold text-xs">Spend Woven Straw Charm (Auto-Pass)</button>` : ''}
+              ${!r.passed ? `<button onclick="testContinueResult(false)" class="px-5 py-2.5 rounded-xl bg-red-800 hover:bg-red-700 text-white font-semibold text-sm">Accept Failure →</button>` : ''}
+            </div>
+          </div>
+        `;
+      }
+    }
+
+    /* ------------------------------------------------------------
+       7. OFFERING BOX SHOP & LEVEL UP PANELS
+       ------------------------------------------------------------ */
+    function buyShopItem(itemKey, cost) {
+      if (state.gold < cost) return;
+      state.gold -= cost;
+      if (itemKey === 'whetstone') {
+        state.consumables.whetstone += 3;
+        addEvent('Bought Warrior’s Whetstone (3 uses) for 25 Gold.');
+      } else if (itemKey === 'poultice') {
+        state.consumables.poultice += 1;
+        addEvent('Bought Healing Poultice (+8 HP) for 30 Gold.');
+      } else if (itemKey === 'incense') {
+        state.consumables.incense += 1;
+        addEvent('Bought Incense Ward for 40 Gold.');
+      }
+      renderSidebar();
+      renderEventBanner();
+      renderShopPanel();
+      saveGame();
+    }
+
+    function renderShopPanel() {
+      const panel = document.getElementById('shopPanel');
+      if (state.section !== 'HUB_SHOP') {
+        panel.classList.add('hidden');
+        return;
+      }
+      panel.classList.remove('hidden');
+      const items = [
+        { key: 'poultice', name: 'Healing Poultice', cost: 30, desc: 'Restore 8 Health anytime outside combat.' },
+        { key: 'whetstone', name: 'Warrior’s Whetstone (3 Uses)', cost: 25, desc: '+1 Weapon Damage for an entire combat.' },
+        { key: 'incense', name: 'Incense Ward', cost: 40, desc: 'Negate 1 Trap/Hazard OR reduce 1 Spirit attack to 0 Damage.' }
+      ];
+      panel.innerHTML = `
+        <div class="text-xs font-bold uppercase tracking-widest text-amber-400 mb-3">Shrine Offering Box — Your Gold: ${state.gold}</div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          ${items.map(it => `
+            <div class="p-3.5 rounded-xl bg-black/35 border border-white/10 flex flex-col justify-between gap-3">
+              <div>
+                <div class="font-semibold text-sm text-stone-100">${it.name}</div>
+                <p class="text-xs text-stone-400 mt-1">${it.desc}</p>
+              </div>
+              <button onclick="buyShopItem('${it.key}', ${it.cost})" ${state.gold < it.cost ? 'disabled' : ''} class="w-full py-2 rounded-lg font-bold text-xs transition ${
+                state.gold >= it.cost ? 'bg-amber-600 hover:bg-amber-500 text-white' : 'bg-stone-800 text-stone-500 cursor-not-allowed'
+              }">Offer ${it.cost} Gold</button>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    function applyLevelUp(stat) {
+      if (state.visited.levelUpDone) return;
+      state[stat] += 1;
+      state.visited.levelUpDone = true;
+      addEvent(`Level Up! Permanently increased ${stat.toUpperCase()} by +1.`);
+      renderSidebar();
+      renderEventBanner();
+      document.getElementById('levelUpPanel').classList.add('hidden');
+      renderCurrentPassageChoices();
+      saveGame();
+    }
+
+    function renderLevelUpPanel() {
+      const panel = document.getElementById('levelUpPanel');
+      const isQuestEnd = (state.section === 'OTA_14_CLEANSING' || state.section === 'FOR_12_SOJOBO_TRUTH');
+      if (!isQuestEnd || state.visited.levelUpDone) {
+        panel.classList.add('hidden');
+        return;
+      }
+      panel.classList.remove('hidden');
+      panel.innerHTML = `
+        <div class="p-4 rounded-xl bg-emerald-950/35 border border-emerald-500/40 space-y-3">
+          <div class="text-xs font-bold uppercase tracking-widest text-emerald-300">Quest Complete — Choose One Permanent Upgrade</div>
+          <p class="text-xs text-stone-300">Your Health has been restored to 20/20 and your Carved Wooden Dog re-roll is refreshed.</p>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <button onclick="applyLevelUp('speed')" class="py-2.5 px-3 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white font-bold text-xs">+1 Speed (Bladework)</button>
+            <button onclick="applyLevelUp('brawn')" class="py-2.5 px-3 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white font-bold text-xs">+1 Brawn (Strength)</button>
+            <button onclick="applyLevelUp('spirit')" class="py-2.5 px-3 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white font-bold text-xs">+1 Spirit (Willpower)</button>
+          </div>
+        </div>
+      `;
+    }
+
+    /* ------------------------------------------------------------
+       8. ALL 85 STORY PASSAGES (EXACT v2.2 SCRIPT & CONTINUITY)
+       ------------------------------------------------------------ */
+    const PASSAGES = {
+      /* ==================== PROLOGUE ==================== */
+      PRO_01_RUINS: {
+        quest: 'Prologue', title: 'The Ashes of Kagawa',
+        text: () => [
+          'They say the dead do not linger in the Valley of Ash. They say the mountain wind is a cleansing thing, fierce enough to strip flesh from bone and carry the soul straight to the Pure Land, leaving nothing behind but clean white silence.',
+          'They are wrong.',
+          'You stand at the ragged lip of Kagawa, looking down into the smoking crater of what was once a thriving mountain village. Three days have passed since the warlord’s banners vanished over the ridge, yet the fires refuse to die. Heavy, freezing rain hisses against dying embers, raising pale curtains of steam that drift through the ruins like restless ghosts.',
+          'In the center of the village square, the massive vermilion Torii gate lies shattered across the mud. Crouching atop the charred timber is a <strong>Gaki</strong>—a Hungry Ghost. Its grey, drowned skin stretches over wasted limbs and a distended belly glowing with sickly pale light. It claws frantically at the wreckage, weeping a low, wet rattle of bottomless misery as it digs for something buried in the ash.',
+          'It has not caught your scent yet. Your fingers rest on your katana hilt. How you answer this first creature will etch the first groove into your soul.'
+        ],
+        choices: () => [
+          { label: '[Path of Steel] Ambush the creature from behind', sub: 'Strike from stealth with Advantage (Karma -1).', to: 'PRO_02_GAKI_AMBUSH' },
+          { label: '[Path of Spirit] Hold your hand and observe it', sub: 'Learn why it weeps (Gain [PITY] keyword; normal fight).', to: 'PRO_03_GAKI_OBSERVE' },
+          { label: '[Path of Mercy] Step forward and call out to it', sub: 'Challenge it honorably (Karma +1; draws a second spirit).', to: 'PRO_04_GAKI_HONOR' }
+        ]
+      },
+
+      PRO_02_GAKI_AMBUSH: {
+        quest: 'Prologue', title: 'The Steel in the Rain',
+        onEnter: () => {
+          changeKarma(-1);
+          addEvent('Karma shifted -1 (Cold).');
+          startCombat({
+            id: 'pro_gaki_ambush', title: 'Ambush: Gaki Scavenger',
+            advantage: true,
+            enemies: [{ name: 'Gaki Scavenger', def: 6, hp: 6, dmg: 2 }],
+            onWin: 'PRO_05_CACHE'
+          });
+        },
+        text: () => [
+          'You do not hesitate. You are a weapon, and weapons do not ask questions of the dead.',
+          'Sinking low into the rain-slick mud, you glide forward until the rasp of steel sliding free—<em>iaijutsu</em>—cuts cleanly across its wasted shoulders before it can turn. The Gaki shrieks, whipping around with jagged claws slashing through the rain!'
+        ],
+        choices: () => []
+      },
+
+      PRO_03_GAKI_OBSERVE: {
+        quest: 'Prologue', title: 'A Father’s Grief',
+        onEnter: () => {
+          addKeyword('PITY');
+          addEvent('Gained keyword [PITY] — you see the lingering humanity inside monsters.');
+          startCombat({
+            id: 'pro_gaki_observe', title: 'Gaki Scavenger',
+            enemies: [{ name: 'Gaki Scavenger', def: 6, hp: 6, dmg: 2 }],
+            onWin: 'PRO_05_CACHE'
+          });
+        },
+        text: () => [
+          'You ease your fingers off the hilt and wait. Beneath the drumming rain, the Gaki is not scavenging for carrion. Its trembling claws wedge beneath a blackened beam and tug free something small and soot-stained, cradling it against its glowing chest while wailing a sound horribly close to a human name.',
+          'This monster was once a villager who died reaching for something precious. Then the wind shifts—it catches the scent of living blood, drops the object, and leaps straight for your throat!'
+        ],
+        choices: () => []
+      },
+
+      PRO_04_GAKI_HONOR: {
+        quest: 'Prologue', title: 'The Honorable Call',
+        onEnter: () => {
+          changeKarma(1);
+          addEvent('Karma shifted +1 (Mercy).');
+          startCombat({
+            id: 'pro_gaki_honor', title: 'Multiple Foes: Gaki & Wisp',
+            enemies: [
+              { name: 'Gaki Scavenger', def: 5, hp: 6, dmg: 1 },
+              { name: 'Malice Wisp', def: 5, hp: 2, dmg: 1 }
+            ],
+            onWin: 'PRO_05_CACHE'
+          });
+        },
+        text: () => [
+          '“Rest, spirit!” you call out into the storm. “The fire is over. Let go of this ash!”',
+          'For one breathless heartbeat, recognition flickers in its milky eyes—then hunger swallows the man whole. Its piercing wail stirs a darting knot of blue spite from the embers beside the gate: a <strong>Malice Wisp</strong>. You chose honor, and the dead have answered in force.'
+        ],
+        choices: () => []
+      },
+
+      PRO_05_CACHE: {
+        quest: 'Prologue', title: 'The Buried Cache',
+        text: () => [
+          'Silence settles back over the crater of Kagawa as the spirit dissolves into drifting ash. You walk to the collapsed floor-beam where the Gaki was digging, revealing a cramped stone hollow beneath the charred timbers.',
+          'Inside lie two things: to the left, a heavy leather pouch of minted <strong>Gold</strong> beside a fine <strong>Warrior’s Whetstone</strong>; to the right, a crude little <strong>Carved Wooden Dog</strong> resting atop a scattering of loose coins.',
+          'Above your head, the scorched roof truss lets out a loud, splintering <em>crack</em>. The ruined upper floor is seconds from crashing straight into the hollow. You have time for only <strong>one</strong> reach.'
+        ],
+        choices: () => [
+          { label: 'Snatch the Carved Wooden Dog (+15 loose Gold)', sub: 'Once per Quest, re-roll one failed 2d6 roll. Gain [SENTIMENTAL].', to: 'PRO_05A_WOODEN_DOG' },
+          { label: 'Grab the heavy Coin Pouch (50 Gold) & Whetstone', sub: '+1 Weapon Damage for 3 combats. Gain [PRAGMATIC].', to: 'PRO_05B_GOLD_POUCH' }
+        ]
+      },
+
+      PRO_05A_WOODEN_DOG: {
+        quest: 'Prologue', title: 'The Witness',
+        onEnter: () => {
+          addQuestItem('Carved Wooden Dog');
+          state.gold += 15;
+          addKeyword('SENTIMENTAL');
+          addEvent('Gained [Carved Wooden Dog], 15 Gold, and [SENTIMENTAL].');
+        },
+        text: () => [
+          'Your fingers close around the wooden dog and scoop up the loose coins just as the ridgepole snaps, burying the hollow beneath tons of wet charcoal. The toy is clumsy work—whittled by a father’s rough knife, its flanks rubbed smooth by a child’s thumb. It will not stop a blade, yet it feels stubbornly warm against the rain.',
+          'Tucking the charm inside your obi sash, you turn your eyes toward the mist-wrapped mountain road.'
+        ],
+        choices: () => [{ label: 'Climb the pilgrimage road toward the Shrine', to: 'PRO_06_LANDSLIDE' }]
+      },
+
+      PRO_05B_GOLD_POUCH: {
+        quest: 'Prologue', title: 'The Survivor',
+        onEnter: () => {
+          state.gold += 50;
+          state.consumables.whetstone += 3;
+          addKeyword('PRAGMATIC');
+          addEvent('Gained 50 Gold, Warrior’s Whetstone (3 uses), and [PRAGMATIC].');
+        },
+        text: () => [
+          'You catch the heavy coin pouch and river-stone whetstone, rolling clear as the upper wall roars down over the wooden toy. Gold buys medicine and favors; a keen edge keeps you breathing. You push down a brief pinch of regret and draw the whetstone along your katana as you climb toward the Mountain Shrine.'
+        ],
+        choices: () => [{ label: 'Climb the pilgrimage road toward the Shrine', to: 'PRO_06_LANDSLIDE' }]
+      },
+
+      PRO_06_LANDSLIDE: {
+        quest: 'Prologue', title: 'The Broken Road',
+        text: () => [
+          'Halfway up the steep black-pine slope, a violent landslide has sheared the road away. Massive, rain-glazed boulders choke the pass between a sheer cliff drop and a vertical wall of dripping slate. Far above the canopy, the curved eaves of the Mountain Shrine wait.',
+          'You can scramble across the slippery rubble by muscle, or unhook the Lantern of the Unseen to manifest the ghostly pilgrimage stairs that existed before the slide.'
+        ],
+        choices: () => [
+          {
+            label: '[Physical] Climb over the wet boulders (Brawn Test, TN 8)',
+            sub: 'Pass: climb cleanly. Fail: take 3 Damage, still reach the top.',
+            action: () => startSkillTest({
+              statName: 'Brawn', tn: 8,
+              prompt: 'Dig your fingers into the wet slate and scramble over the landslide.',
+              onPass: () => { addEvent('You vaulted cleanly over the wet boulders!'); goToSection('PRO_08_SHRINE_GATE'); },
+              onFail: () => {
+                changeHp(-3);
+                addEvent('Your sandal slipped on black moss! Took 3 Damage.');
+                if (state.hp <= 0) goToSection('DEATH');
+                else goToSection('PRO_08_SHRINE_GATE');
+              }
+            })
+          },
+          {
+            label: '[Lantern] Manifest the Ghostly Bridge (Burn 1 Memory)',
+            sub: 'Cross safely and discover a hidden Spirit Talisman.',
+            lantern: true,
+            disabled: !hasRemainingMemory(),
+            action: () => openMemoryBurnModal(
+              'Burn 1 Memory to solidify the ghostly pilgrimage staircase across the landslide.',
+              () => goToSection('PRO_07_GHOST_BRIDGE')
+            )
+          }
+        ]
+      },
+
+      PRO_07_GHOST_BRIDGE: {
+        quest: 'Prologue', title: 'The Staircase of Pale Light',
+        onEnter: () => {
+          state.consumables.talisman += 1;
+          addEvent('Found a Spirit Talisman (4 automatic Spirit Damage in combat).');
+        },
+        text: () => [
+          'Your memory flares vivid behind your eyes before curling away into the Lantern’s blue heart. Beneath your boots, translucent stairs harden like frozen glass over the abyss.',
+          'Halfway across the breathless stillness, beside a weathered marker invisible to mortal eyes, you spot a folded yellow pilgrim’s seal bound in red cord—a <strong>Spirit Talisman</strong>—and tuck it inside your cloak. Stepping onto solid ground above the slide, you reach back for the memory you spent and close your fingers around empty air.'
+        ],
+        choices: () => [{ label: 'Approach the gates of the Mountain Shrine', to: 'PRO_08_SHRINE_GATE' }]
+      },
+
+      PRO_08_SHRINE_GATE: {
+        quest: 'Prologue', title: 'The Blind Groundskeeper',
+        text: () => [
+          'At last, the pines part before the weathered cedar gates of the Mountain Shrine. Sitting motionless on a stone bench beneath the archway is an old man in coarse hemp robes, a strip of clean white cloth knotted across his eyes, a polished bamboo staff resting across his knees.',
+          'Though rain drums off the eaves and pools deep across the flagstones, you notice something quietly unsettling: <strong>his hemp robes are completely dry.</strong>',
+          '“The footsteps of a killer are heavy,” he murmurs, tracking the rhythm of your breathing. “Tell me, Ronin—why have you dragged your iron up to this broken sanctuary?”'
+        ],
+        choices: () => [
+          { label: '“I am here to cleanse the valley.”', sub: 'Show respect for his years (Karma +1).', to: 'PRO_08A_RESPECT' },
+          { label: '“Step aside, old man.”', sub: 'Demand shelter without riddles (Karma -1).', to: 'PRO_08B_COLD' }
+        ]
+      },
+
+      PRO_08A_RESPECT: {
+        quest: 'Prologue', title: 'A Warm Hearth',
+        onEnter: () => { changeKarma(1); addEvent('Karma shifted +1 (Mercy).'); },
+        text: () => [
+          'The blind man inclines his head. “Purpose. A rare weight to carry in these dark days. This shrine is cracked, yet the hearth still holds embers and the kettle is warm. Enter, Ronin. Rest your steel before the mountain tests it.”'
+        ],
+        choices: () => [{ label: 'Step into the Broken Shrine', to: 'HUB_COURTYARD' }]
+      },
+
+      PRO_08B_COLD: {
+        quest: 'Prologue', title: 'Steel Without Heart',
+        onEnter: () => { changeKarma(-1); addEvent('Karma shifted -1 (Cold).'); },
+        text: () => [
+          '“A sword without a heart is only a tool,” the old man sighs. As you brush past, he plants his bamboo staff against the flagstones—sending a sharp, silent tremor straight up through your sandals. “Enter, then. Only remember: the spirits of this mountain judge what you carry in your chest, not at your hip.”'
+        ],
+        choices: () => [{ label: 'Step into the Broken Shrine', to: 'HUB_COURTYARD' }]
+      },
+
+      /* ==================== HUB: THE BROKEN SHRINE ==================== */
+      HUB_COURTYARD: {
+        quest: 'Sanctuary', title: 'The Broken Shrine (Hub)',
+        onEnter: () => {
+          state.visited.levelUpDone = false;
+          saveHubCheckpoint();
+        },
+        text: () => [
+          'Beneath the wide cedar eaves of the Mountain Shrine, the air is dry and steeped in cedar smoke and roasted tea. A sunken stone hearth glows with steady embers, and the Blind Groundskeeper pours a steaming cup onto the tatami mat opposite him.',
+          '“The valley below is drowning in ash,” he says softly. “Yet up here, the storm slows its breath. Rest, sharpen your iron, and choose which blight you will cut first.”'
+        ],
+        choices: () => {
+          const list = [
+            { label: 'Sit and speak with the Blind Groundskeeper', sub: 'Ask about the mountain, the curse, and the old warrior.', to: 'HUB_KEEPER' },
+            {
+              label: 'Perform the Tea Ceremony',
+              sub: hasKeyword('SATIATED') ? 'Already performed this visit (refreshes after a Quest).' : 'Gain +1 Speed for your next Quest OR restore 8 HP & +1 Karma.',
+              disabled: hasKeyword('SATIATED'),
+              to: 'HUB_TEA'
+            },
+            { label: 'Visit the Shrine Offering Box (Shop)', sub: `Spend Gold (${state.gold} G) on Poultices, Whetstones, and Incense Wards.`, to: 'HUB_SHOP' }
+          ];
+          if (!hasKeyword('SEAL_FAMINE')) {
+            list.push({ label: '[Quest 1] Descend to the Starving Fields of Ota', sub: 'Break the supernatural famine gripping the southern paddies.', to: 'OTA_01_APPROACH' });
+          }
+          if (!hasKeyword('SEAL_WIND')) {
+            list.push({ label: '[Quest 2] Enter the Whispering Forest', sub: 'Brave the Bamboo Sea and confront Sojobo, King of the Tengu.', to: 'FOR_01_EDGE' });
+          }
+          return list;
+        }
+      },
+
+      HUB_KEEPER: {
+        quest: 'Sanctuary', title: 'Beside the Embers',
+        text: () => [
+          'You sit cross-legged across from the old man. Firelight dances over the white cloth bound across his eyes, yet his dry hemp robes never shift toward the warmth of the coals, as though the cold no longer touches him.'
+        ],
+        choices: () => {
+          const list = [
+            { label: '“Who are you, old man?”', to: 'HUB_KEEPER_WHO' },
+            { label: '“What is corrupting this valley?”', to: 'HUB_KEEPER_CURSE' }
+          ];
+          if (hasKeyword('SEAL_FAMINE') || hasKeyword('SEAL_WIND')) {
+            list.push({ label: '“Who ordered the burning of Kagawa?”', sub: 'Unlocked after breaking one Seal.', to: 'HUB_KEEPER_AKUMA' });
+          }
+          list.push({ label: 'Stand up and return to the courtyard', to: 'HUB_COURTYARD' });
+          return list;
+        }
+      },
+
+      HUB_KEEPER_WHO: {
+        quest: 'Sanctuary', title: 'A Ghost Who Forgot to Die',
+        text: () => {
+          const lines = [
+            '“I am only a ghost who forgot to lie down,” he smiles faintly, tracing the worn grip of his bamboo staff. “I served a great lord once, believing steel could carve order out of chaos. When the wars ended, I climbed this mountain to atone and took a needle to my own eyes so I would never again look upon the world I helped break. Do not let your sword become the only part of you that survives.”'
+          ];
+          if (hasKeyword('SCARRED')) {
+            lines.push('He tilts his bandaged head toward your hip. “Ah—I hear the hollow space where your past used to sit inside that hungry iron lantern. Good. Pain is a cruel teacher, yet it never lies.”');
+          }
+          return lines;
+        },
+        choices: () => [{ label: 'Ask another question', to: 'HUB_KEEPER' }]
+      },
+
+      HUB_KEEPER_CURSE: {
+        quest: 'Sanctuary', title: 'Yumi of the Peak',
+        text: () => [
+          '“Yumi,” he whispers. “She was the Shrine Maiden of this mountain—singing the sun over the ridge and keeping the demons asleep. Then came wars and greed. Year by year, the villagers stopped climbing up with offerings. They forgot her name. When loneliness hollows out a heart over ten silent winters, darkness rushes in to fill the empty room. The Void did not kick down her doors—she invited it inside.”',
+          '“Break both lesser blights—Famine in Ota and the Wind King’s madness in the Bamboo Sea—and the Summit Gates will open. Yet remember: steel alone may slay the monster, but only humanity can save the girl trapped beneath it.”'
+        ],
+        choices: () => [{ label: 'Ask another question', to: 'HUB_KEEPER' }]
+      },
+
+      HUB_KEEPER_AKUMA: {
+        quest: 'Sanctuary', title: 'The Butcher of Kagawa',
+        text: () => [
+          'The hearth embers flare briefly blue. “General Akuma,” the Keeper says bitterly. “A warlord who put Kagawa to the torch three nights ago to drown the valley in grief fresh enough to wake the demon at the peak. He marched up this mountain in black iron to bind the Oni of Void to his banner—and never came back down. Keep your guard high on the summit stairs, Ronin. Hate like his does not rot cleanly.”'
+        ],
+        choices: () => [{ label: 'Ask another question', to: 'HUB_KEEPER' }]
+      },
+
+      HUB_TEA: {
+        quest: 'Sanctuary', title: 'The Tea Ceremony',
+        text: () => [
+          'Boiling water arcs cleanly from the iron kettle into two ceramic bowls. The old man sets two lacquered caddies before you: coarse <strong>Bitter Green Tea</strong> to sharpen the senses, and fragrant <strong>Sweet Plum Tea</strong> to mend body and spirit.'
+        ],
+        choices: () => [
+          { label: 'Drink the Bitter Green Tea', sub: 'Gain +1 Speed for your next Quest.', to: 'HUB_TEA_GREEN' },
+          { label: 'Drink the Sweet Plum Tea', sub: 'Restore 8 Health and shift Karma +1 (Mercy).', to: 'HUB_TEA_PLUM' }
+        ]
+      },
+
+      HUB_TEA_GREEN: {
+        quest: 'Sanctuary', title: 'Warrior’s Focus',
+        onEnter: () => {
+          state.tempSpeedBuff = 1;
+          addKeyword('SATIATED');
+          addEvent('Gained Warrior’s Focus (+1 Speed for your next Quest) and [SATIATED].');
+        },
+        text: () => [
+          'Shockingly bitter, tasting of iron and mountain stone—yet a razor-clean spark tears through your nerves. Fatigue evaporates. You feel coiled, swift, and dangerous. “Sharp as fresh steel,” the old man murmurs.'
+        ],
+        choices: () => [{ label: 'Return to the courtyard', to: 'HUB_COURTYARD' }]
+      },
+
+      HUB_TEA_PLUM: {
+        quest: 'Sanctuary', title: 'Spirit’s Rest',
+        onEnter: () => {
+          changeHp(8);
+          changeKarma(1);
+          addKeyword('SATIATED');
+          addEvent('Restored 8 Health, shifted Karma +1 (Mercy), and gained [SATIATED].');
+        },
+        text: () => [
+          'Warm and sweet as late summer fruit. For a heartbeat, you smell steamed rice and hear quiet laughter across a sunlit veranda. Your cuts ease and the knot in your chest loosens. “Sometimes,” the Keeper smiles, “remembering gentleness takes more courage than drawing a sword.”'
+        ],
+        choices: () => [{ label: 'Return to the courtyard', to: 'HUB_COURTYARD' }]
+      },
+
+      HUB_SHOP: {
+        quest: 'Sanctuary', title: 'The Shrine Offering Box',
+        text: () => [
+          'Beside the rear pillar sits a heavy iron-banded Offering Box beneath a reed shelf stocked with dried mountain herbs, river-stone whetstones, and sticks of temple incense. A faded plaque reads: <em>“Take what keeps you breathing; leave what restores the balance.”</em>'
+        ],
+        choices: () => [
+          state.visited.hubFireOut
+            ? { label: 'Return to the open Summit Gates', to: 'SUM_01_OPEN_GATE' }
+            : { label: 'Return to the Shrine Courtyard', to: 'HUB_COURTYARD' }
+        ]
+      },
+
+      /* ==================== QUEST 1: STARVING FIELDS OF OTA ==================== */
+      OTA_01_APPROACH: {
+        quest: 'Quest 1: Ota', title: 'The Starving Fields',
+        text: () => [
+          'Descending into the southern valley, crisp pine air gives way to stifling heat. The terraced rice paddies of Ota stretch out like cracked grey pottery, withered stalks rattling like dry bones.',
+          'Half a mile ahead lies <strong>Ota Village</strong>. Closer—barely thirty paces off the road in a dead paddy—stands a <strong>Scarecrow</strong> draped in mud-stained fine silk. Even in the dead stillness, its stuffed shoulders give a sharp, unnatural <em>twitch</em>.'
+        ],
+        choices: () => [
+          { label: 'Head straight into Ota Village', sub: 'Speak with the village Elder first.', to: 'OTA_02_VILLAGE' },
+          { label: 'Wade into the dead paddy and inspect the Scarecrow', sub: 'Investigate the unnatural effigy now.', to: 'OTA_04_SCARECROW' }
+        ]
+      },
+
+      OTA_02_VILLAGE: {
+        quest: 'Quest 1: Ota', title: 'The Village of Ota',
+        onEnter: () => {
+          state.visited.otaVillage = true;
+          if (hasQuestItem('Torn Crest') && !hasKeyword('SUSPICION')) {
+            addKeyword('SUSPICION');
+            addEvent('Your [Torn Crest] matches Elder Jiro’s banners! Automatically gained [SUSPICION].');
+          }
+        },
+        text: () => [
+          'Gaunt, starving villagers sit beneath sagging eaves, too drained to lift their heads. At the far end of the square stands a sturdy cedar manor flanked by an iron-padlocked granary, flying silk banners embroidered with <strong>Three Golden Rice Stalks</strong>.',
+          '<strong>Elder Jiro</strong> hurries out, leaning on a lacquered cane. “A samurai! Bandits descended three nights ago and stole our entire harvest! They are hiding east in the <strong>Blackwood Bog</strong>. Cut them down, bring back my rice, and I will pay you <strong>100 Gold</strong>!” He drops his voice to a hiss: “And do not let them speak—they wear rags, yet they are wolves who will twist your mind with lies.”'
+        ],
+        choices: () => [
+          { label: '“Consider it done.”', sub: 'Accept the contract cleanly (Gain [CONTRACT: KILL]).', to: 'OTA_02A_ACCEPT' },
+          { label: '“Why would bandits haul away heavy sacks of rice instead of silver?”', sub: 'Press Jiro for the truth (Gain [SUSPICION]).', to: 'OTA_02B_PRESS' }
+        ]
+      },
+
+      OTA_02A_ACCEPT: {
+        quest: 'Quest 1: Ota', title: 'The Contract',
+        onEnter: () => { addKeyword('CONTRACT: KILL'); addEvent('Gained keyword [CONTRACT: KILL].'); },
+        text: () => [
+          'Jiro relaxes visibly, sketching a rough eastern trail in the dirt with his cane. “At last, a warrior who respects order. Show them steel, Ronin, not patience.”'
+        ],
+        choices: () => [{ label: 'Step back into Ota Square', to: 'OTA_03_PREP' }]
+      },
+
+      OTA_02B_PRESS: {
+        quest: 'Quest 1: Ota', title: 'Cracks in the Story',
+        onEnter: () => { addKeyword('SUSPICION'); addEvent('Gained keyword [SUSPICION].'); },
+        text: () => [
+          'You stay silent, thumb resting on your sword guard, until sweat beads on Jiro’s temple and he snaps: “Fine! They were former tenants who refused to pay their autumn tithe! I evicted them—the law is the law! Now those wretches have crawled back to steal what belongs to my estate.”'
+        ],
+        choices: () => [{ label: 'Step back into Ota Square', to: 'OTA_03_PREP' }]
+      },
+
+      OTA_03_PREP: {
+        quest: 'Quest 1: Ota', title: 'Ota Village Square',
+        text: () => [
+          'Before heading east into the dark canopy of the Blackwood Bog, you pause in the dusty square. You may follow any remaining leads around the village.'
+        ],
+        choices: () => {
+          const list = [];
+          if (!state.visited.scarecrow) {
+            list.push({ label: 'Inspect the silk-clad Scarecrow in the dead paddy', sub: 'One-time investigation.', to: 'OTA_04_SCARECROW' });
+          }
+          if (!state.visited.granary) {
+            list.push({ label: 'Speak quietly with an old farmer near Jiro’s locked granary', sub: 'One-time investigation.', to: 'OTA_05_GRANARY' });
+          }
+          list.push({ label: 'Follow the tracks east into the Blackwood Bog', sub: 'Track down the people hiding in the swamp.', to: 'OTA_06_BOG_TRACK' });
+          return list;
+        }
+      },
+
+      OTA_04_SCARECROW: {
+        quest: 'Quest 1: Ota', title: 'The Carrion Construct',
+        onEnter: () => {
+          state.visited.scarecrow = true;
+          startCombat({
+            id: 'ota_scarecrow', title: 'Carrion Construct',
+            enemies: [{ name: 'Carrion Construct', def: 7, hp: 8, dmg: 2 }],
+            onWin: 'OTA_04A_CREST'
+          });
+        },
+        text: () => [
+          'You wade into the sour mud. Up close, the Scarecrow’s robes are slashed indigo silk and its burlap head leaks dark silt. The moment your scabbard lifts its sleeve, its ropes <em>snap</em>—dropping a straw-stuffed <strong>Carrion Construct</strong> wielding a rusted harvesting sickle straight at your chest!'
+        ],
+        choices: () => []
+      },
+
+      OTA_04A_CREST: {
+        quest: 'Quest 1: Ota', title: 'The Golden Stalks',
+        onEnter: () => {
+          addQuestItem('Torn Crest');
+          addEvent('Found [Torn Crest] (Three Golden Rice Stalks).');
+          if (state.visited.otaVillage && !hasKeyword('SUSPICION')) {
+            addKeyword('SUSPICION');
+            addEvent('You recognize Elder Jiro’s exact crest! Gained [SUSPICION].');
+          }
+        },
+        text: () => [
+          'The construct collapses into wet straw and bone. Buried inside its hollow chest is a neat square of fine fabric embroidered with <strong>Three Golden Rice Stalks</strong>. Whoever bound this curse into the fields was no starving beggar.'
+        ],
+        choices: () => [
+          state.visited.otaVillage
+            ? { label: 'Return to Ota Square', to: 'OTA_03_PREP' }
+            : { label: 'Head into Ota Village to learn who owns this crest', to: 'OTA_02_VILLAGE' }
+        ]
+      },
+
+      OTA_05_GRANARY: {
+        quest: 'Quest 1: Ota', title: 'The Locked Granary',
+        onEnter: () => { state.visited.granary = true; },
+        text: () => [
+          'Crouching beside a frail, white-haired farmer leaning against Jiro’s padlocked cedar granary, you hear a bitter whisper: “Emptied? Press your ear to the wood, samurai. It’s stacked to the rafters with clean grain. Jiro locks it tight to sell to the Daimyo at famine prices while letting us rot right outside the door.”',
+          'At your hip, the <strong>Lantern of the Unseen</strong> turns bitterly cold. A pocket of winter frost clings to the granary doorstep where unseen grief lingers.'
+        ],
+        choices: () => [
+          {
+            label: '[Lantern] Ignite the Lantern to witness what lingers here (Burn 1 Memory)',
+            sub: 'Uncover [TRUTH_OF_OTA] and find a Woven Straw Charm (Auto-pass 1 Skill Test).',
+            lantern: true,
+            disabled: !hasRemainingMemory(),
+            action: () => openMemoryBurnModal(
+              'Burn 1 Memory to witness the hidden echo at Jiro’s granary door.',
+              () => goToSection('OTA_05A_GRANARY_LANTERN')
+            )
+          },
+          { label: 'Leave the dead undisturbed and return to the square', to: 'OTA_03_PREP' }
+        ]
+      },
+
+      OTA_05A_GRANARY_LANTERN: {
+        quest: 'Quest 1: Ota', title: 'The Child at the Door',
+        onEnter: () => {
+          addKeyword('TRUTH_OF_OTA');
+          state.consumables.strawCharm += 1;
+          addEvent('Gained [TRUTH_OF_OTA] and a Woven Straw Charm (auto-pass 1 Skill Test).');
+        },
+        text: () => [
+          'In the blue flame, the yard shifts to a week past: the pale spirit of a tiny girl curled against the locked cedar, fingers scratched raw searching for a single fallen grain while Jiro pours sake inside. The little ghost looks up without fear, points toward a crack beneath the threshold, and fades—leaving a fragile <strong>Woven Straw Charm</strong> humming with a child’s quiet blessing.'
+        ],
+        choices: () => [{ label: 'Return to Ota Square', to: 'OTA_03_PREP' }]
+      },
+
+      OTA_06_BOG_TRACK: {
+        quest: 'Quest 1: Ota', title: 'The Blackwood Bog',
+        text: () => [
+          'The cypress canopy closes overhead in sickly green twilight. Heavy footprints fade into stagnant black pools and deceptive carpets of moss. One false step will drop an armored warrior into a sinkhole.'
+        ],
+        choices: () => [
+          {
+            label: '[Speed] Track physical footprints and bent reeds (Speed Test, TN 8)',
+            action: () => startSkillTest({
+              statName: 'Speed', tn: 8,
+              prompt: 'Thread the narrow ridges of solid cypress roots through the mire.',
+              onPass: () => { addEvent('Tracked the trail cleanly across the bog!'); goToSection('OTA_08_SENTRY'); },
+              onFail: () => goToSection('OTA_07_MIRE')
+            })
+          },
+          {
+            label: '[Spirit] Use the Lantern’s Glow to trace spiritual pain (Free — Spirit Test, TN 7)',
+            sub: 'Does NOT burn a Memory.',
+            action: () => startSkillTest({
+              statName: 'Spirit', tn: 7,
+              prompt: 'Follow the pale silver trail of exhaustion lingering above the swamp water.',
+              onPass: () => { addEvent('The Lantern’s faint glow led you safely to dry ground!'); goToSection('OTA_08_SENTRY'); },
+              onFail: () => goToSection('OTA_07_MIRE')
+            })
+          }
+        ]
+      },
+
+      OTA_07_MIRE: {
+        quest: 'Quest 1: Ota', title: 'The Mire',
+        onEnter: () => {
+          if (state.consumables.incense > 0) {
+            // Allow incense mitigation via choice or auto-apply? Better: show damage taken unless Incense used?
+            // Let's apply hazard with automatic Jade Skull check (if somehow worn) and clear event!
+          }
+          const baseDmg = 3;
+          const mitigated = (state.accessory && state.accessory.id === 'jade_skull') ? Math.max(0, baseDmg - 2) : baseDmg;
+          if (state.consumables.incense > 0) {
+            // Offer option to burn incense or take damage! Let's handle cleanly:
+            state._mirePending = true;
+          } else {
+            changeHp(-mitigated);
+            addEvent(`Sank into the bog mire! Took ${mitigated} Damage.`);
+            if (state.hp <= 0) { goToSection('DEATH'); return; }
+          }
+        },
+        text: () => [
+          'A bright carpet of emerald moss splits like wet paper beneath your boot. You plunge chest-deep into freezing black sludge that wraps around your legs like a python.',
+          'Clawing halfway back onto a cypress root, your heel clinks against something solid and metallic resting deep in the silt below.'
+        ],
+        choices: () => {
+          if (state._mirePending) {
+            return [
+              {
+                label: 'Burn an Incense Ward to ward off the mire (0 Damage)',
+                action: () => {
+                  state.consumables.incense--;
+                  state._mirePending = false;
+                  addEvent('Burned an Incense Ward — took 0 Damage from the mire!');
+                  renderCurrentPassage();
+                }
+              },
+              {
+                label: 'Endure the freezing struggle (Take 3 Damage)',
+                action: () => {
+                  state._mirePending = false;
+                  changeHp(-3);
+                  addEvent('Took 3 Damage from the mire.');
+                  if (state.hp <= 0) goToSection('DEATH');
+                  else renderCurrentPassage();
+                }
+              }
+            ];
+          }
+          return [
+            { label: 'Ignore the metallic glint and climb out', to: 'OTA_08_SENTRY' },
+            { label: 'Take a deep breath and dive back down for it', sub: 'Brawn Test (TN 7) for a hidden Accessory.', to: 'OTA_07A_DIVE' }
+          ];
+        }
+      },
+
+      OTA_07A_DIVE: {
+        quest: 'Quest 1: Ota', title: 'Grave of the Previous Hero',
+        onEnter: () => {
+          startSkillTest({
+            statName: 'Brawn', tn: 7,
+            prompt: 'Wrench the jade carving free from the drowned samurai’s skeleton and kick to the surface.',
+            onPass: () => {
+              grantAccessory({ id: 'jade_skull', name: 'Jade Skull Toggle (-2 Trap/Hazard Dmg)' });
+              addEvent('Claimed [Jade Skull Toggle] Accessory!');
+              renderCurrentPassage();
+            },
+            onFail: () => {
+              changeHp(-1);
+              grantAccessory({ id: 'jade_skull', name: 'Jade Skull Toggle (-2 Trap/Hazard Dmg)' });
+              addEvent('Strained against the muck (-1 HP), but claimed [Jade Skull Toggle]!');
+              if (state.hp <= 0) goToSection('DEATH');
+              else renderCurrentPassage();
+            }
+          });
+        },
+        text: () => [
+          'Submerging into the freezing muck, your fingers brush against the rotted lacquer armor of a long-dead samurai who took the same false step. You haul up a cool, cloudy <strong>Jade Skull Toggle</strong> humming with protective energy against traps, hazards, and venom.'
+        ],
+        choices: () => [{ label: 'Wring out your cloak and press deeper into the woods', to: 'OTA_08_SENTRY' }]
+      },
+
+      OTA_08_SENTRY: {
+        quest: 'Quest 1: Ota', title: 'The Sleeping Sentinel',
+        text: () => [
+          'Ahead, the bog rises onto dry ferns overlooking woodsmoke. Guarding the narrow approach on a fallen log is one of Jiro’s “bandits”—a gaunt, starving boy no older than sixteen summers, fast asleep with a blunt rusted spear across his thin knees.'
+        ],
+        choices: () => [
+          { label: '[Stealth] Silence him permanently', sub: 'Karma -1; gain [AMBUSH] advantage against the camp.', to: 'OTA_08A_ASSASSINATE' },
+          { label: '[Interrogate] Wake him at swordpoint and demand the truth', sub: 'Learn who leads the camp (Gain [TRUTH_OF_OTA]).', to: 'OTA_08B_QUESTION' },
+          { label: '[Mercy] Slip quietly past him through the ferns', sub: 'Spare the boy (Karma +1).', to: 'OTA_08C_SNEAK' }
+        ]
+      },
+
+      OTA_08A_ASSASSINATE: {
+        quest: 'Quest 1: Ota', title: 'Silent Death',
+        onEnter: () => {
+          changeKarma(-1);
+          addKeyword('AMBUSH');
+          addEvent('Karma -1 (Cold). Gained [AMBUSH] status.');
+        },
+        text: () => [
+          'One hand over his mouth, a single silent thrust of your <em>tanto</em>. As you lower him into the wet ferns, you notice half of a cold rice ball wrapped carefully in a leaf beside his bare heel. He was saving it for later.'
+        ],
+        choices: () => [{ label: 'Advance toward the camp smoke', to: 'OTA_09_CAMP' }]
+      },
+
+      OTA_08B_QUESTION: {
+        quest: 'Quest 1: Ota', title: 'The Confession',
+        onEnter: () => { addKeyword('TRUTH_OF_OTA'); addEvent('Gained [TRUTH_OF_OTA].'); },
+        text: () => [
+          'Your katana point freezes the trembling boy in tears. “Bandits? We aren’t bandits! We are the Ota tenant families! Elder Jiro evicted us when the blight ruined the harvest—<strong>Hana</strong> only led us back to take the grain we grew because our children were dying!” You lower your blade and wave him into the mist to run.'
+        ],
+        choices: () => [{ label: 'Advance toward the camp clearing', to: 'OTA_09_CAMP' }]
+      },
+
+      OTA_08C_SNEAK: {
+        quest: 'Quest 1: Ota', title: 'Unseen Mercy',
+        onEnter: () => { changeKarma(1); addEvent('Karma +1 (Mercy).'); },
+        text: () => [
+          'You ease silently through the rain-heavy ferns three paces from the sleeping boy, leaving a young life untouched behind you as you approach the camp.'
+        ],
+        choices: () => [{ label: 'Part the final ferns into the clearing', to: 'OTA_09_CAMP' }]
+      },
+
+      OTA_09_CAMP: {
+        quest: 'Quest 1: Ota', title: 'The Refugee Camp',
+        text: () => [
+          'Expecting a brigand stronghold, you find only a tragedy: sagging canvas lean-tos, coughing elders, and gaunt mothers rocking silent infants around a single pot of thin rice gruel.',
+          'From the largest shelter steps a fierce, sharp-eyed woman in boiled leather armor with twin curved blades at her waist.'
+        ],
+        choices: () => {
+          if (hasKeyword('AMBUSH')) {
+            return [
+              {
+                label: '[AMBUSH] Strike her down from the shadows before she speaks',
+                sub: 'Begin combat with Advantage.',
+                to: 'OTA_10_FIGHT_HANA'
+              },
+              {
+                label: 'Hold your steel and step out into the open',
+                action: () => { removeKeyword('AMBUSH'); goToSection('OTA_09B_STANDOFF'); }
+              }
+            ];
+          }
+          return [{ label: 'Face the armored woman', to: 'OTA_09B_STANDOFF' }];
+        }
+      },
+
+      OTA_09B_STANDOFF: {
+        quest: 'Quest 1: Ota', title: 'The Standoff',
+        text: () => [
+          'Her twin curved blades flash clear in a tight cross. “I am <strong>Hana of Ota</strong>—and we will not starve quietly!” she barks. “Jiro evicted our families and locked clean grain in his manor to sell to the Daimyo! We took back what we grew. Walk away, Ronin, or one of us dies in this mud.”'
+        ],
+        choices: () => {
+          const hasProof = hasKeyword('SUSPICION') || hasKeyword('TRUTH_OF_OTA') || hasQuestItem('Torn Crest');
+          const list = [
+            { label: '[Duty] “The law is absolute. Draw your guard.”', sub: 'Uphold Jiro’s contract and fight Hana.', to: 'OTA_10_FIGHT_HANA' }
+          ];
+          if (hasProof) {
+            list.push({
+              label: '[Mercy — Proven] “Jiro lied to me. Keep the rice.”',
+              sub: 'Your evidence confirms her story. Spare the refugees.',
+              to: 'OTA_11_MERCY_HANA'
+            });
+          } else {
+            list.push({
+              label: '[Mercy — Instinct] Study her eyes (Spirit Test, TN 9)',
+              sub: 'Without proof, Jiro’s warning echoes in your head. Pass to spare her; fail and you must fight.',
+              action: () => startSkillTest({
+                statName: 'Spirit', tn: 9,
+                prompt: 'Look past her steel and read whether Hana speaks desperate truth.',
+                onPass: () => goToSection('OTA_11_MERCY_HANA'),
+                onFail: () => { addEvent('Doubt hardened into cold steel — you must fight Hana!'); goToSection('OTA_10_FIGHT_HANA'); }
+              })
+            });
+          }
+          return list;
+        }
+      },
+
+      OTA_10_FIGHT_HANA: {
+        quest: 'Quest 1: Ota', title: 'Hana the Rebel',
+        onEnter: () => {
+          const amb = hasKeyword('AMBUSH');
+          if (amb) removeKeyword('AMBUSH');
+          startCombat({
+            id: 'ota_hana', title: 'Hana of Ota',
+            advantage: amb,
+            enemies: [{ name: 'Hana of Ota', def: 7, hp: 10, dmg: 2 }],
+            onWin: 'OTA_10A_DUTY_AFTERMATH'
+          });
+        },
+        text: () => [
+          '<em>“Run! Get to the trees!”</em> Hana shouts, surging across the mud in a disciplined storm of twin silver arcs!'
+        ],
+        choices: () => []
+      },
+
+      OTA_10A_DUTY_AFTERMATH: {
+        quest: 'Quest 1: Ota', title: 'The Cost of Order',
+        onEnter: () => {
+          state.weapon = { id: 'hana_blades', name: 'Hana’s Dual Blades', dmg: 3, speedBonus: 1, sanctified: false };
+          addKeyword('BUTCHER');
+          changeKarma(-2);
+          state.gold += 100;
+          changeHp(6);
+          addEvent('Equipped [Hana’s Dual Blades] (3 Dmg, +1 Speed), gained [BUTCHER], Karma -2, +100 Gold, and restored 6 HP.');
+        },
+        text: () => [
+          'Hana drops to one knee in the mire, her fingers curling around a cheap locket as terrified refugees scatter into the swamp. You claim her finely balanced twin blades and haul the rice sacks back to Ota.',
+          'Elder Jiro claps his soft hands in delight, paying you <strong>100 Gold</strong> while his starving villagers watch the grain vanish behind his padlock. Pausing by the well to bind your cuts, you turn to leave—and the dry earth beneath your sandals splits violently apart!'
+        ],
+        choices: () => [{ label: 'Turn toward the erupting rice paddies', to: 'OTA_13A_BOSS_BUTCHER' }]
+      },
+
+      OTA_11_MERCY_HANA: {
+        quest: 'Quest 1: Ota', title: 'The Path of Mercy',
+        onEnter: () => {
+          addQuestItem('The Starving Buddha');
+          addKeyword('MERCY');
+          changeKarma(2);
+          addEvent('Gained [The Starving Buddha] (+1 Spirit, Full Shrine Heals), [MERCY], and Karma +2.');
+        },
+        text: () => [
+          'You slide your katana calmly home. “Keep the rice. Jiro broke his covenant. Take your families beyond the ridge before nightfall.”',
+          'Tears cut clean lines through the grime on Hana’s face. Bowing like one warrior to another, she presses a small, heavy iron statuette into your palm—<strong>The Starving Buddha</strong>. Now you must return to Ota and tell Elder Jiro his profit is gone.'
+        ],
+        choices: () => [{ label: 'Return to confront Elder Jiro', to: 'OTA_12_GUARDS' }]
+      },
+
+      OTA_12_GUARDS: {
+        quest: 'Quest 1: Ota', title: 'Confronting the Elder',
+        onEnter: () => {
+          startCombat({
+            id: 'ota_guards', title: 'Village Watchmen',
+            enemies: [
+              { name: 'Village Guard 1', def: 6, hp: 4, dmg: 1 },
+              { name: 'Village Guard 2', def: 6, hp: 4, dmg: 1 }
+            ],
+            onWin: 'OTA_12A_NEW_ORDER'
+          });
+        },
+        text: () => [
+          'When Jiro hears you let the tenants keep their harvest, his face swells purple. “Guards! Cut this traitor down, or I evict your families too!” Two frightened, bamboo-armored watchmen reluctantly lower their spears and charge.'
+        ],
+        choices: () => []
+      },
+
+      OTA_12A_NEW_ORDER: {
+        quest: 'Quest 1: Ota', title: 'A New Order',
+        onEnter: () => {
+          changeKarma(1);
+          changeHp(6);
+          state.gold += 35;
+          state.weapon = { id: 'sanctified_katana', name: 'Sanctified Katana', dmg: 3, speedBonus: 0, sanctified: true };
+          addEvent('Karma +1, restored 6 HP, +35 Gold, and forged [Sanctified Katana] (3 Dmg, ignores Armored & Incorporeal)!');
+        },
+        text: () => [
+          'You disarm both watchmen without taking their lives, hurl Elder Jiro into the mud, and shear the brass padlock off his private granary. “Eat!” you call out—and the remaining starving villagers of Ota pour forward weeping with joy.',
+          'A grateful mother presses warm herbs and <strong>35 Gold</strong> of pooled savings into your palm, while Ota’s elderly blacksmith swiftly reforges and purifies your chipped steel with shrine salt into a gleaming <strong>Sanctified Katana</strong>. Then the wind dies, and the earth gives a bone-rattling shudder!'
+        ],
+        choices: () => [{ label: 'Face what rises from the paddies', to: 'OTA_13B_BOSS_MERCY' }]
+      },
+
+      OTA_13A_BOSS_BUTCHER: {
+        quest: 'Quest 1: Ota', title: 'Boss: The Sins of Duty',
+        onEnter: () => {
+          startCombat({
+            id: 'ota_boss_butcher', title: 'Powered Okami of Famine',
+            special: 'SCREAM_DEAD',
+            enemies: [{ name: 'Powered Rot-Wolf', def: 8, hp: 14, dmg: 3 }],
+            onWin: 'OTA_14_CLEANSING'
+          });
+        },
+        text: () => [
+          'Geysers of black silt erupt into the violet sky as the <strong>Okami of Famine</strong>—a house-sized wolf woven of mud, timber ribs, and dead stalks—hauls itself from the earth. Pressed through its churning mud-flanks are the shrieking faces of the refugees you slew in the swamp, armoring the beast in restless hatred!'
+        ],
+        choices: () => []
+      },
+
+      OTA_13B_BOSS_MERCY: {
+        quest: 'Quest 1: Ota', title: 'Boss: The Pact of Mercy',
+        onEnter: () => {
+          startCombat({
+            id: 'ota_boss_mercy', title: 'Okami of Famine (Hana Assists)',
+            special: 'HANA_ASSIST',
+            enemies: [{ name: 'Rot-Wolf', def: 7, hp: 12, dmg: 2 }],
+            onWin: 'OTA_14_CLEANSING'
+          });
+        },
+        text: () => [
+          'A colossal wolf of black mud and bleached timber ribs erupts from the dead paddies and lunges straight at you—until a blur of twin silver blades slams into its flank! <strong>Hana</strong> slides across the dust beside you, grinning fiercely. “Ota doesn’t abandon its friends, Ronin! Ready?”'
+        ],
+        choices: () => []
+      },
+
+      OTA_14_CLEANSING: {
+        quest: 'Quest 1 Complete', title: 'The Cleansing Rain',
+        onEnter: () => {
+          state.body = { id: 'rice_cloak', name: 'Rice-Straw Cloak', armor: 1, spiritWard: true };
+          addKeyword('SEAL_FAMINE');
+          state.tempSpeedBuff = 0;
+          state.hp = state.maxHp;
+          state.dogUsedThisQuest = false;
+          state.visited.levelUpDone = false;
+          addEvent('Equipped [Rice-Straw Cloak] (Armor 1, Spirit Ward -1), gained [SEAL_FAMINE], and restored Full HP (20/20)!');
+        },
+        text: () => [
+          'The Okami collapses into harmless mud as clean, cold mountain rain pours across Ota’s terraces, washing the rot away. Where the beast fell lies an unblemished golden <strong>Rice-Straw Cloak</strong>. If Hana fought beside you, she offers one crisp warrior’s bow before leading her people home.',
+          'Returning up the mountain trail, your victory hardens body and mind. Choose your permanent Stat Upgrade below before continuing.'
+        ],
+        choices: () => {
+          if (!state.visited.levelUpDone) return [];
+          if (hasKeyword('SEAL_WIND')) {
+            return [{ label: 'Both Seals are held — return to the Broken Shrine', to: 'SUM_01_OPEN_GATE' }];
+          }
+          return [{
+            label: 'Return to the Broken Shrine Hub (Tea Ceremony refreshed)',
+            action: () => { removeKeyword('SATIATED'); goToSection('HUB_COURTYARD'); }
+          }];
+        }
+      },
+
+      /* ==================== QUEST 2: THE WHISPERING FOREST ==================== */
+      FOR_01_EDGE: {
+        quest: 'Quest 2: Forest', title: 'The Bamboo Sea',
+        text: () => [
+          'Towering green bamboo stalks choke out the sky, coiled in white mist that smells of ozone and wet moss. Beneath the hollow clacking of wood, faint voices rustle through the fog: <em>Turn back… turn back…</em>',
+          'Deep inside waits <strong>Sojobo</strong>, King of the Tengu, keeper of the second Seal.'
+        ],
+        choices: () => [
+          { label: '[Skill] Trust your senses and enter the Mist Maze', to: 'FOR_03_MAZE' },
+          { label: '[Lantern’s Glow — Free] Follow faint Kodama tracks past the maze', sub: 'Skips the maze, but eerie dread costs 2 Damage.', to: 'FOR_01A_GHOST_PATH' },
+          {
+            label: '[Lantern] Burn 1 Memory to walk the secret spirit path',
+            sub: 'Discover Yumi’s hidden Kodama Shrine (+[YUMI_LULLABY] & Healing Poultice).',
+            lantern: true,
+            disabled: !hasRemainingMemory(),
+            action: () => openMemoryBurnModal(
+              'Burn 1 Memory to follow the Kodama to a hidden shrine untouched by the storm.',
+              () => goToSection('FOR_02_KODAMA_SHRINE')
+            )
+          }
+        ]
+      },
+
+      FOR_01A_GHOST_PATH: {
+        quest: 'Quest 2: Forest', title: 'The Ghost Path',
+        onEnter: () => {
+          if (state.consumables.incense > 0) {
+            state._ghostDreadPending = true;
+          } else {
+            changeHp(-2);
+            addEvent('Icy spiritual dread gripped your lungs (-2 HP).');
+            if (state.hp <= 0) { goToSection('DEATH'); return; }
+          }
+        },
+        text: () => [
+          'Pale, rattling <strong>Kodama</strong> tree spirits bow beneath your unlit Lantern’s spark and point down a hidden deer track bypassing the maze—yet walking half-blind through the veil sends an icy dread straight into your chest.'
+        ],
+        choices: () => {
+          if (state._ghostDreadPending) {
+            return [
+              {
+                label: 'Burn an Incense Ward to block the dread (0 Damage)',
+                action: () => { state.consumables.incense--; state._ghostDreadPending = false; addEvent('Incense Ward negated the dread!'); goToSection('FOR_07_JIZO_CLEARING'); }
+              },
+              {
+                label: 'Endure the chill (Take 2 Damage)',
+                action: () => { state._ghostDreadPending = false; changeHp(-2); if (state.hp <= 0) goToSection('DEATH'); else goToSection('FOR_07_JIZO_CLEARING'); }
+              }
+            ];
+          }
+          return [{ label: 'Step out into the quiet clearing', to: 'FOR_07_JIZO_CLEARING' }];
+        }
+      },
+
+      FOR_02_KODAMA_SHRINE: {
+        quest: 'Quest 2: Forest', title: 'Yumi’s Hidden Shrine',
+        onEnter: () => {
+          addKeyword('YUMI_LULLABY');
+          state.consumables.poultice += 1;
+          addEvent('Learned [YUMI_LULLABY] and found a Healing Poultice (+8 HP)!');
+        },
+        text: () => [
+          'The Kodama lead you beneath an ancient plum tree to a miniature wayside shrine. As your blue flame sweeps across a girl’s carved wooden plaque, a gentle, haunting lullaby drifts through the hollow—<strong>Yumi’s song</strong>, hummed to the tree spirits before the valley forgot her. Tucked beneath the eaves sits a fresh <strong>Healing Poultice</strong>.'
+        ],
+        choices: () => [{ label: 'Follow the Kodama to the clearing of statues', to: 'FOR_07_JIZO_CLEARING' }]
+      },
+
+      FOR_03_MAZE: {
+        quest: 'Quest 2: Forest', title: 'The Mist Maze',
+        text: () => [
+          'The trail vanishes behind shifting green stalks, splitting into three identical mist-choked tunnels. Listening closely beneath the wind, each path offers a faint sign.'
+        ],
+        choices: () => [
+          { label: 'Follow the sound of a crying child (Left)', to: 'FOR_04_STONE_TRAP' },
+          { label: 'Follow the warm scent of woodsmoke and roasting fish (Right)', to: 'FOR_05_TANUKI' },
+          { label: '[Brawn] Cut your own straight path through the bamboo (Center)', to: 'FOR_04B_THICKET' }
+        ]
+      },
+
+      FOR_04_STONE_TRAP: {
+        quest: 'Quest 2: Forest', title: 'The Weeping Stone',
+        onEnter: () => {
+          const hasJade = state.accessory && state.accessory.id === 'jade_skull';
+          if (hasJade) {
+            addEvent('Your Jade Skull Toggle absorbed the exploding stone trap (0 Damage)!');
+          } else if (state.consumables.incense > 0) {
+            state._stoneTrapPending = true;
+          } else {
+            changeHp(-2);
+            addEvent('The Weeping Stone exploded! Took 2 Damage.');
+            if (state.hp <= 0) { goToSection('DEATH'); return; }
+          }
+        },
+        text: () => [
+          'In a muddy hollow sits a lone bamboo basket. Flipping the lid reveals a smooth river stone smeared with a red-inked infant’s face—which splits wide open and <strong>explodes</strong> in a shriek of flying shale, forcing you back to the fork!'
+        ],
+        choices: () => {
+          if (state._stoneTrapPending) {
+            return [
+              { label: 'Burn an Incense Ward to negate the trap (0 Damage)', action: () => { state.consumables.incense--; state._stoneTrapPending = false; addEvent('Incense Ward blocked the stone shrapnel!'); goToSection('FOR_03_MAZE'); } },
+              { label: 'Take 2 Damage and retreat to the fork', action: () => { state._stoneTrapPending = false; changeHp(-2); if (state.hp <= 0) goToSection('DEATH'); else goToSection('FOR_03_MAZE'); } }
+            ];
+          }
+          return [{ label: 'Return to the three-way fork', to: 'FOR_03_MAZE' }];
+        }
+      },
+
+      FOR_04B_THICKET: {
+        quest: 'Quest 2: Forest', title: 'The Endless Thicket',
+        onEnter: () => {
+          startSkillTest({
+            statName: 'Brawn', tn: 8,
+            prompt: 'Channel every ounce of strength into one explosive cut to shatter the bamboo illusion.',
+            onPass: () => { addEvent('The heart of the thicket shattered like glass!'); goToSection('FOR_07_JIZO_CLEARING'); },
+            onFail: () => {
+              changeHp(-2);
+              addEvent('Exhausted by the regrowing bamboo (-2 HP). Back at the fork!');
+              if (state.hp <= 0) goToSection('DEATH');
+              else goToSection('FOR_03_MAZE');
+            }
+          });
+        },
+        text: () => [
+          'You hack furiously into the central wall of bamboo, yet fresh green shoots knit shut behind your heels while the stalks ahead grow iron-hard.'
+        ],
+        choices: () => []
+      },
+
+      FOR_05_TANUKI: {
+        quest: 'Quest 2: Forest', title: 'The Tanuki’s Campfire',
+        text: () => [
+          'Beneath the gnarled roots of a giant cedar, a man-sized badger in a battered straw hat—a <strong>Tanuki</strong>—roasts river trout and sips from a sake jug. “Lost, samurai? I know the root-gate out, <em>and</em> a neat trick to fool my pompous cousin the Wind King. All it takes is a fair trade!”'
+        ],
+        choices: () => [
+          {
+            label: '[Gold] Toss him 20 Gold',
+            sub: state.gold >= 20 ? 'Receive [Tanuki’s Gifted Leaf] to outwit Sojobo.' : 'Requires 20 Gold.',
+            disabled: state.gold < 20,
+            to: 'FOR_05A_TANUKI_GOLD'
+          },
+          {
+            label: '[Lantern] Trade him a cherished Memory (Burn 1 Memory)',
+            sub: 'Receive [Tanuki’s Gifted Leaf] AND a Warrior’s Whetstone (3 uses).',
+            lantern: true,
+            disabled: !hasRemainingMemory(),
+            action: () => openMemoryBurnModal(
+              'Trade 1 Memory to the Tanuki Elder for his Gifted Leaf and a fine Whetstone.',
+              () => goToSection('FOR_05B_TANUKI_MEMORY')
+            )
+          },
+          { label: '[Combat] Draw your steel and force the truth out of him', sub: 'Non-lethal duel if lost; win for [Stolen Leaf].', to: 'FOR_06_TANUKI_FIGHT' }
+        ]
+      },
+
+      FOR_05A_TANUKI_GOLD: {
+        quest: 'Quest 2: Forest', title: 'A Clean Bargain',
+        onEnter: () => {
+          state.gold -= 20;
+          addQuestItem('Tanuki’s Gifted Leaf');
+          addEvent('Paid 20 Gold. Gained [Tanuki’s Gifted Leaf].');
+        },
+        text: () => [
+          'The Tanuki catches your coins mid-air with a delighted chuckle, flips a crisp silver-veined bamboo leaf into your palm, points to a mossy root-tunnel, and pops out of sight in a puff of dry leaves.'
+        ],
+        choices: () => [{ label: 'Crawl through the root-tunnel out of the maze', to: 'FOR_07_JIZO_CLEARING' }]
+      },
+
+      FOR_05B_TANUKI_MEMORY: {
+        quest: 'Quest 2: Forest', title: 'A Taste of the Past',
+        onEnter: () => {
+          addQuestItem('Tanuki’s Gifted Leaf');
+          state.consumables.whetstone += 3;
+          addEvent('Gained [Tanuki’s Gifted Leaf] and Warrior’s Whetstone (3 uses).');
+        },
+        text: () => [
+          'A bright thread of your past curls across the fire into his clay jug. For a second, the badger looks ancient and reverent. “Sweet as mountain spring water. Take my leaf—and this fine sharpening stone.” He dissolves into laughing wind, revealing the root-tunnel.'
+        ],
+        choices: () => [{ label: 'Crawl through the root-tunnel out of the maze', to: 'FOR_07_JIZO_CLEARING' }]
+      },
+
+      FOR_06_TANUKI_FIGHT: {
+        quest: 'Quest 2: Forest', title: 'Duel with the Trickster',
+        onEnter: () => {
+          startCombat({
+            id: 'for_tanuki', title: 'Tanuki Elder',
+            special: 'DRUNKEN_MIST',
+            enemies: [{ name: 'Tanuki Elder', def: 7, hp: 10, dmg: 2 }],
+            onWin: 'FOR_06A_STOLEN_LEAF',
+            onLose: 'TANUKI_DEFEAT'
+          });
+        },
+        text: () => [
+          '“Samurai are always so terribly dull!” The Tanuki vaults into the smoke and lands with a <em>pop</em> as a grinning mirror image of <strong>you</strong>—complete with a swishing striped tail!'
+        ],
+        choices: () => []
+      },
+
+      FOR_06A_STOLEN_LEAF: {
+        quest: 'Quest 2: Forest', title: 'The Stolen Leaf',
+        onEnter: () => {
+          addQuestItem('Stolen Leaf');
+          addEvent('Gained [Stolen Leaf].');
+        },
+        text: () => [
+          '“Peace! Peace! Take the blasted leaf and crawl under the roots, you joyless iron stick!” A crumpled leaf smelling of scorched fur and spite flutters to the mud as he vanishes in sour smoke.'
+        ],
+        choices: () => [{ label: 'Crawl beneath the cedar roots', to: 'FOR_07_JIZO_CLEARING' }]
+      },
+
+      FOR_07_JIZO_CLEARING: {
+        quest: 'Quest 2: Forest', title: 'The Clearing of Statues',
+        text: () => [
+          'Dozens of red-bibbed stone <strong>Jizo</strong> statues ring a silent circular clearing around an unlit stone lantern. The moment you step inside, flat silhouettes peel themselves off the cold stone—pale-eyed <strong>Shadow People</strong> barring the path ahead.'
+        ],
+        choices: () => [
+          { label: '[Steel] Fight the Shadow Horde', sub: 'Incorporeal (physical damage halved unless wielding Sanctified Katana).', to: 'FOR_07A_SHADOW_FIGHT' },
+          {
+            label: '[Lantern] Burn 1 Memory to incinerate them instantly',
+            lantern: true,
+            disabled: !hasRemainingMemory(),
+            action: () => openMemoryBurnModal(
+              'Burn 1 Memory to unleash sapphire fire and dissolve the Shadow Horde instantly.',
+              () => goToSection('FOR_07B_SHADOW_LANTERN')
+            )
+          },
+          { label: '[Spirit] Sheathe your sword and chant a Sutra', sub: 'Peacefully bypasses combat if your Karma is Positive (+1 or higher).', to: 'FOR_07C_SHADOW_SUTRA' }
+        ]
+      },
+
+      FOR_07A_SHADOW_FIGHT: {
+        quest: 'Quest 2: Forest', title: 'Shadow Horde',
+        onEnter: () => {
+          startCombat({
+            id: 'for_shadows', title: 'Shadow Horde',
+            enemies: [{ name: 'Shadow Horde', def: 7, hp: 6, dmg: 2, spiritDmg: true, incorporeal: true }],
+            onWin: 'FOR_08_SCROLL'
+          });
+        },
+        text: () => [
+          'The pale-eyed silhouettes surge inward like breaking black surf, their touch burning like winter ice straight through cloth and armor!'
+        ],
+        choices: () => []
+      },
+
+      FOR_07B_SHADOW_LANTERN: {
+        quest: 'Quest 2: Forest', title: 'The Lantern’s Price',
+        text: () => [
+          'Blinding sapphire fire erupts outward in a silent wave. The Shadow People raise thin arms and dissolve instantaneously like morning frost, leaving only damp red bibs fluttering quietly around the stone Jizo.'
+        ],
+        choices: () => [{ label: 'Inspect the central stone lantern', to: 'FOR_08_SCROLL' }]
+      },
+
+      FOR_07C_SHADOW_SUTRA: {
+        quest: 'Quest 2: Forest', title: 'The Prayer',
+        text: () => {
+          if (state.karma >= 1) {
+            return [
+              'You sink to your knees and chant the <em>Sutra of Returning Light</em>. Your voice carries the quiet weight of mercy. One by one, the Shadow People bow their dark heads in silent gratitude and sink peacefully back into the earth.'
+            ];
+          }
+          return [
+            'The sacred syllables sound thin and hollow on your lips. Too much cold blood stains your hands for the dead to trust your prayers. <em>“Liar… Butcher…”</em> they hiss, surging straight for your throat!'
+          ];
+        },
+        choices: () => [
+          state.karma >= 1
+            ? { label: 'Approach the central stone lantern', to: 'FOR_08_SCROLL' }
+            : { label: 'Draw your blade and defend yourself!', to: 'FOR_07A_SHADOW_FIGHT' }
+        ]
+      },
+
+      FOR_08_SCROLL: {
+        quest: 'Quest 2: Forest', title: 'The Eye of the Storm',
+        onEnter: () => {
+          if (!hasKeyword('GALE_SLASH')) {
+            addKeyword('GALE_SLASH');
+            state.speed += 1;
+            state.gold += 25;
+            addEvent('Learned [Gale Slash] (+1 Speed permanently; active +2 & Anti-Air) and found 25 Gold!');
+          }
+        },
+        text: () => [
+          'Inside the unlit stone lantern sit a lacquered bamboo scroll case and a saucer holding <strong>25 Gold</strong> in ancient shrine coins. Unrolling the mulberry scroll reveals <strong>Gale Slash</strong>—a high-mountain technique so swift your blade throws a razor crescent of wind straight into the sky.'
+        ],
+        choices: () => [{ label: 'Step out toward the colossal cedar tree', to: 'FOR_09_SOJOBO' }]
+      },
+
+      FOR_09_SOJOBO: {
+        quest: 'Quest 2: Forest', title: 'Sojobo’s Branch',
+        text: () => [
+          'Perched atop a colossal mountain cedar sits <strong>Sojobo</strong>, King of the Tengu—crimson-faced, beak-nosed, glossy black wings folded behind red-and-white ascetic robes. He waves his feather war-fan with lazy amusement.',
+          '“You reek of wet iron and old regret, Ronin. You mean to break my seal and climb to the Shrine Maiden’s peak?”'
+        ],
+        choices: () => {
+          const list = [
+            { label: '[Test of Strength] “I have the strength to carve my own road.”', sub: 'Brawn Test (TN 8): Pass for Advantage vs Sojobo; fail takes 2 Damage.', to: 'FOR_09A_STRENGTH' },
+            { label: '[Test of Heart] “I climb to save her, not butcher her.”', sub: 'WARNING: Resets Karma to 0 (Neutral), but lowers Sojobo’s HP by 2.', to: 'FOR_09B_HEART' }
+          ];
+          if (hasQuestItem('Tanuki’s Gifted Leaf') || hasQuestItem('Stolen Leaf')) {
+            list.push({ label: '[Present Leaf] “Perhaps a greeting from your cousin?”', sub: 'Show the Tanuki’s leaf to the Wind King.', to: 'FOR_09C_LEAF' });
+          }
+          return list;
+        }
+      },
+
+      FOR_09A_STRENGTH: {
+        quest: 'Quest 2: Forest', title: 'The Gale Wall',
+        onEnter: () => {
+          startSkillTest({
+            statName: 'Brawn', tn: 8,
+            prompt: 'Plant your boots into the cedar roots and hold firm against Sojobo’s howling wind-blast!',
+            onPass: () => { state.visited.sojoboAdvantage = true; addEvent('You stood solid as granite! Start Boss Fight with Advantage.'); goToSection('FOR_10_SOJOBO_BOSS'); },
+            onFail: () => {
+              changeHp(-2);
+              addEvent('Slammed against the cedar trunk (-2 HP)!');
+              if (state.hp <= 0) goToSection('DEATH');
+              else goToSection('FOR_10_SOJOBO_BOSS');
+            }
+          });
+        },
+        text: () => [
+          'Sojobo barks a cawing laugh and snaps his great fan downward, hurling a concentrated wall of gale-force wind straight into your chest!'
+        ],
+        choices: () => []
+      },
+
+      FOR_09B_HEART: {
+        quest: 'Quest 2: Forest', title: 'The Empty Vessel',
+        onEnter: () => {
+          state.karma = 0;
+          state.visited.sojoboHeartBonus = true;
+          addEvent('Karma reset to 0 (Neutral). Sojobo fights with tempered restraint (-2 starting HP).');
+        },
+        text: () => [
+          '“Empty your cup, Ronin. Become the wind.” Letting go of wrath and pity alike, you bow in stillness. Sojobo nods in quiet approval and raises his fan for an honorable test of form.'
+        ],
+        choices: () => [{ label: 'Begin the duel with Sojobo', to: 'FOR_10_SOJOBO_BOSS' }]
+      },
+
+      FOR_09C_LEAF: {
+        quest: 'Quest 2: Forest', title: 'The Trickster’s Path',
+        text: () => {
+          if (hasQuestItem('Tanuki’s Gifted Leaf')) {
+            return [
+              'Sojobo sniffs the silver-veined leaf and bursts into booming laughter. “Warm sake and fair trade! You amused that stingy old cousin of mine? Pass freely, clever Ronin—you have won the Wind King’s seal without spilling a drop of blood!”'
+            ];
+          }
+          return [
+            'Sojobo’s golden eyes narrow into slits of fury. “I smell scorched fur and bruised pride. You beat my cousin and stole his token like a highway thief! Let the wind teach you manners!”'
+          ];
+        },
+        choices: () => [
+          hasQuestItem('Tanuki’s Gifted Leaf')
+            ? { label: 'Accept Sojobo’s gifts (Skip Boss Fight!)', to: 'FOR_12_SOJOBO_TRUTH' }
+            : { label: 'Draw steel against the Wind King!', to: 'FOR_10_SOJOBO_BOSS' }
+        ]
+      },
+
+      FOR_10_SOJOBO_BOSS: {
+        quest: 'Quest 2: Forest', title: 'Boss: The Wind King',
+        onEnter: () => {
+          if (state.savedSojoboCombat) {
+            state.combat = state.savedSojoboCombat;
+            state.savedSojoboCombat = null;
+            if (state._resumeSojoboAdvantage) {
+              state._resumeSojoboAdvantage = false;
+              const target = state.combat.enemies[0];
+              const dmg = getWeaponDamage();
+              target.hp = Math.max(0, target.hp - dmg);
+              state.combat.log.push(`INSIGHT ADVANTAGE! You strike the real Sojobo immediately for ${dmg} Damage!`);
+              if (target.hp <= 0) {
+                state.combat = null;
+                goToSection('FOR_12_SOJOBO_TRUTH');
+                return;
+              }
+              state.combat.round++;
+            }
+          } else {
+            const startHp = state.visited.sojoboHeartBonus ? 12 : 14;
+            startCombat({
+              id: 'for_sojobo', title: 'Sojobo, King of the Tengu',
+              advantage: state.visited.sojoboAdvantage,
+              special: 'AERIAL_ACE',
+              enemies: [{ name: 'Sojobo', def: 8, hp: startHp, dmg: 3 }],
+              onWin: 'FOR_12_SOJOBO_TRUTH'
+            });
+          }
+        },
+        text: () => [
+          'Sojobo launches skyward on glossy black wings, green spirit-wind crackling along his feather war-fan. “Show me if your steel can cut the sky!”'
+        ],
+        choices: () => []
+      },
+
+      FOR_11_ILLUSION: {
+        quest: 'Quest 2: Forest', title: 'The Mirage',
+        text: () => [
+          'Emerald smoke explodes across the cedar roots! Out of the vapor step <strong>two</strong> identical Tengu Kings moving in perfect sync, twin war-fans raised to strike your ribs. One is solid flesh; the other is a lethal shadow.'
+        ],
+        choices: () => {
+          const list = [
+            {
+              label: '[Luck] Trust your instinct and pick one (Roll 1d6)',
+              sub: '1–3: Take 3 Damage minus Armor. 4–6: Deal 3 auto Damage to Sojobo.',
+              action: () => {
+                const d = roll1d6();
+                if (d >= 4) {
+                  state.savedSojoboCombat.enemies[0].hp = Math.max(0, state.savedSojoboCombat.enemies[0].hp - 3);
+                  addEvent(`Rolled ${d} (Right)! Slashed the real Sojobo for 3 automatic Damage!`);
+                  if (state.savedSojoboCombat.enemies[0].hp <= 0) {
+                    state.savedSojoboCombat = null;
+                    goToSection('FOR_12_SOJOBO_TRUTH');
+                  } else {
+                    goToSection('FOR_10_SOJOBO_BOSS');
+                  }
+                } else {
+                  const dmg = Math.max(1, 3 - getArmor());
+                  changeHp(-dmg);
+                  addEvent(`Rolled ${d} (Wrong)! The real Sojobo struck you for ${dmg} Damage!`);
+                  if (state.hp <= 0) { state.savedSojoboCombat = null; goToSection('DEATH'); }
+                  else goToSection('FOR_10_SOJOBO_BOSS');
+                }
+              }
+            }
+          ];
+          if (hasKeyword('PITY') || hasKeyword('YUMI_LULLABY')) {
+            list.push({
+              label: '[Insight] Look into their eyes (Requires [PITY] or [YUMI_LULLABY])',
+              sub: 'Spot the soulless reflection instantly and strike with Advantage!',
+              action: () => {
+                state._resumeSojoboAdvantage = true;
+                addEvent('You spotted the hollow reflection instantly!');
+                goToSection('FOR_10_SOJOBO_BOSS');
+              }
+            });
+          }
+          list.push({
+            label: '[Lantern] Burn 1 Memory to obliterate the mirage',
+            sub: 'Deal 5 automatic Spirit Damage to the real Sojobo!',
+            lantern: true,
+            disabled: !hasRemainingMemory(),
+            action: () => openMemoryBurnModal(
+              'Burn 1 Memory to shatter Sojobo’s illusion and deal 5 automatic Spirit Damage.',
+              () => {
+                state.savedSojoboCombat.enemies[0].hp = Math.max(0, state.savedSojoboCombat.enemies[0].hp - 5);
+                addEvent('Sapphire fire obliterated the mirage for 5 Spirit Damage!');
+                if (state.savedSojoboCombat.enemies[0].hp <= 0) {
+                  state.savedSojoboCombat = null;
+                  goToSection('FOR_12_SOJOBO_TRUTH');
+                } else {
+                  goToSection('FOR_10_SOJOBO_BOSS');
+                }
+              }
+            )
+          });
+          return list;
+        }
+      },
+
+      FOR_12_SOJOBO_TRUTH: {
+        quest: 'Quest 2 Complete', title: 'The Truth of the Mountain',
+        onEnter: () => {
+          addKeyword('TRUTH');
+          addQuestItem('The Black Feather');
+          grantAccessory({ id: 'fan_galeforce', name: 'Fan of Galeforce (+1 Spirit, 1 Negate/Fight)' });
+          addKeyword('SEAL_WIND');
+          state.tempSpeedBuff = 0;
+          state.hp = state.maxHp;
+          state.dogUsedThisQuest = false;
+          state.visited.levelUpDone = false;
+          addEvent('Gained [TRUTH], [The Black Feather], [Fan of Galeforce], [SEAL_WIND], and Full HP (20/20)!');
+        },
+        text: () => [
+          'Sojobo plucks a glossy obsidian <strong>Black Feather</strong> from his wing and lays it beside his <strong>Fan of Galeforce</strong>. “Hear the truth before you climb,” he tells you quietly. “The Void did not break Yumi’s wards. Ten silent winters the valley forgot her, until loneliness hollowed her out. When the dark offered to stay beside her forever, <strong>Yumi opened the doors herself.</strong>”',
+          'He rockets into the canopy, and the whispering mist parts cleanly toward the Shrine. Choose your permanent Stat Upgrade below.'
+        ],
+        choices: () => {
+          if (!state.visited.levelUpDone) return [];
+          if (hasKeyword('SEAL_FAMINE')) {
+            return [{ label: 'Both Seals are held — return to the Broken Shrine', to: 'SUM_01_OPEN_GATE' }];
+          }
+          return [{
+            label: 'Return to the Broken Shrine Hub (Tea Ceremony refreshed)',
+            action: () => { removeKeyword('SATIATED'); goToSection('HUB_COURTYARD'); }
+          }];
+        }
+      },
+
+      /* ==================== FINALE: THE SUMMIT OF ASH ==================== */
+      SUM_01_OPEN_GATE: {
+        quest: 'Finale: Summit', title: 'The Open Gate',
+        onEnter: () => {
+          state.visited.hubFireOut = true;
+          state.dogUsedThisQuest = false;
+        },
+        text: () => [
+          'You return to the Broken Shrine holding both Seals—yet the sunken hearth is cold white ash, and the Blind Groundskeeper is gone. Beyond the courtyard, the rusted chains lie snapped in the snow, and the colossal <strong>Gates of the Summit</strong> stand gaping wide.',
+          'This is the point of no return. Once you step through that stone archway, there is no road back down.'
+        ],
+        choices: () => [
+          { label: 'Make one final stop at the Shrine Offering Box', sub: `Spend remaining Gold (${state.gold} G) before ascending.`, to: 'HUB_SHOP' },
+          { label: 'Draw your cloak tight and step through the Summit Gates', to: 'SUM_02_BLEEDING_PATH' }
+        ]
+      },
+
+      SUM_02_BLEEDING_PATH: {
+        quest: 'Finale: Summit', title: 'The Bleeding Path',
+        text: () => [
+          'The mist slams shut behind you. Ahead, an icy staircase carved from the mountain’s spine winds upward past hundreds of frozen samurai statues weeping warm, scarlet blood. A chorus of a thousand failed heroes whispers through the shrieking gale: <em>“Rest, brother… lay down your iron…”</em>'
+        ],
+        choices: () => [
+          {
+            label: '[Spirit] Harden your will and march through the storm (Spirit Test, TN 8)',
+            sub: 'Fail takes 2 Damage.',
+            action: () => startSkillTest({
+              statName: 'Spirit', tn: 8,
+              prompt: 'Roar back into the teeth of the gale and shatter the weeping chorus.',
+              onPass: () => { addEvent('Your iron resolve silenced the storm!'); goToSection('SUM_03_GAUNTLET'); },
+              onFail: () => {
+                changeHp(-2);
+                addEvent('The dead chill drained your spirit (-2 HP).');
+                if (state.hp <= 0) goToSection('DEATH');
+                else goToSection('SUM_03_GAUNTLET');
+              }
+            })
+          },
+          {
+            label: '[Lantern] Burn 1 Memory to lay the fallen vanguard to rest',
+            sub: 'Skips Wave 1 of the Gauntlet ahead and reveals Kagawa’s past.',
+            lantern: true,
+            disabled: !hasRemainingMemory(),
+            action: () => openMemoryBurnModal(
+              'Burn 1 Memory to grant peace to the fallen spearmen and skip Wave 1 of the Gauntlet.',
+              () => goToSection('SUM_02A_LANTERN_VANGUARD')
+            )
+          }
+        ]
+      },
+
+      SUM_02A_LANTERN_VANGUARD: {
+        quest: 'Finale: Summit', title: 'Rest for the Vanguard',
+        onEnter: () => {
+          state.visited.vanguardPurged = true;
+          addEvent('Laid the vanguard to rest — Wave 1 of the Gauntlet will be skipped!');
+        },
+        text: () => [
+          'Sapphire light freezes the blizzard mid-air, showing General Akuma’s blood-red banners marching out of Kagawa’s smoke before the mountain buried his vanguard in black snow. Touched by your flame, the bleeding spearmen bow their frozen helmets and drift peacefully into the storm.'
+        ],
+        choices: () => [{ label: 'Climb toward the narrow stone bridge', to: 'SUM_03_GAUNTLET' }]
+      },
+
+      SUM_03_GAUNTLET: {
+        quest: 'Finale: Summit', title: 'The Gauntlet of Shades',
+        onEnter: () => {
+          const waves = [];
+          if (!state.visited.vanguardPurged) {
+            waves.push({ name: 'Wave 1: Ashigaru Spearman', def: 7, hp: 6, dmg: 2 });
+          } else {
+            addEvent('Wave 1 (Ashigaru) skipped — his spirit rests in peace!');
+          }
+          const hasFan = state.ownedAccessories.some(a => a.id === 'fan_galeforce');
+          if (!hasFan) {
+            waves.push({ name: 'Wave 2: Ice Archer', def: 8, hp: 5, dmg: 2 });
+          } else {
+            addEvent('Fan of Galeforce blew the Ice Archer off the crag — Wave 2 skipped!');
+          }
+          waves.push({ name: 'Wave 3: Ronin Captain', def: 8, hp: 8, dmg: 3 });
+
+          startCombat({
+            id: 'sum_gauntlet', title: 'Gauntlet of Shades',
+            special: 'GAUNTLET',
+            waves,
+            currentWaveIdx: 0,
+            enemies: [waves[0]],
+            onWin: 'SUM_04_AKUMA'
+          });
+        },
+        text: () => [
+          '<em>CRACK!</em> Stone statues shatter along the narrow stair, unleashing hollow suits of war-armor burning with blue ghost-fire. There is no room to maneuver—you must carve straight through!'
+        ],
+        choices: () => []
+      },
+
+      SUM_04_AKUMA: {
+        quest: 'Finale: Summit', title: 'Mini-Boss: General Akuma',
+        onEnter: () => {
+          startCombat({
+            id: 'sum_akuma', title: 'General Akuma',
+            enemies: [{ name: 'General Akuma', def: 8, hp: 10, dmg: 3, armored: 1 }],
+            onWin: 'SUM_05_RESTING_PLACE'
+          });
+        },
+        text: () => [
+          'Blocking the high landing stands a giant in storm-blackened iron crowned with a burning-village war crest: the wrathful phantom of <strong>General Akuma</strong>, butcher of Kagawa. Drawing a six-foot <em>nodachi</em> wreathed in black frost-fire, he charges!'
+        ],
+        choices: () => []
+      },
+
+      SUM_05_RESTING_PLACE: {
+        quest: 'Finale: Summit', title: 'The Keeper’s Resting Place',
+        onEnter: () => {
+          if (hasQuestItem('The Starving Buddha')) {
+            state.hp = state.maxHp;
+            changeKarma(1);
+            addEvent('The Starving Buddha resonated with the Keeper’s Staff! Restored FULL HP (20/20) and Karma +1!');
+          } else {
+            changeHp(10);
+            addEvent('The warm Bamboo Staff restored 10 Health.');
+          }
+        },
+        text: () => [
+          'Sheltered in a dry granite alcove beside the red doors of the Inner Sanctum rests a smooth <strong>Bamboo Staff</strong> propped above the quiet, dustless bones of an old man in dry hemp robes and a white blindfold.',
+          'The truth strikes gently: the <strong>Blind Groundskeeper</strong> died here years ago trying to reach Yumi. The host who poured your tea was his spirit, lingering just long enough to guide a worthy blade up the stairs. Laying your palm on his warm staff knits your wounds one final time. <em>(Use any remaining Healing Poultices from your Sheet now before pushing open the doors.)</em>'
+        ],
+        choices: () => [{ label: 'Push open the doors of the Inner Sanctum', to: 'SUM_06_SANCTUM' }]
+      },
+
+      SUM_06_SANCTUM: {
+        quest: 'Finale: Summit', title: 'The Inner Sanctum',
+        text: () => [
+          'The cavernous hall lies flooded beneath three inches of ink-black water. Floating above the altar is <strong>Yumi</strong>, coils of living shadow wrapped tight around her pale wrists, her eyes bottomless pools of black ink.',
+          '<em>“Another stray dog climbs the mountain,”</em> the demon mocks in layered stone and sorrow. Yet a single heavy tear of black ink rolls down Yumi’s cheek. The girl inside is still fighting.'
+        ],
+        choices: () => {
+          const list = [
+            { label: '[Duty] “I will purge you, demon—even if the vessel breaks.”', to: 'SUM_07_YUMI_PHASE1' }
+          ];
+          if (hasKeyword('TRUTH') && hasQuestItem('The Black Feather')) {
+            list.push({
+              label: '[Truth] “Yumi! You are not forgotten—I know the truth!”',
+              sub: 'Start Phase 1 with Advantage + Double First Hit' + (hasKeyword('YUMI_LULLABY') ? ' & Yumi starts at 14 HP!' : '.'),
+              action: () => { state.visited.yumiTruthBonus = true; goToSection('SUM_07_YUMI_PHASE1'); }
+            });
+          }
+          list.push({
+            label: '[Lantern — Final Price] Burn 1 Memory to rip the shadow clean off her',
+            sub: 'Skips Phase 1 completely! (If this is Memory #5, triggers [FORGOTTEN]).',
+            lantern: true,
+            disabled: !hasRemainingMemory(),
+            action: () => openMemoryBurnModal(
+              'Burn 1 remaining Memory to incinerate the shadow chains and skip Phase 1 entirely.',
+              () => goToSection('SUM_06A_LANTERN_PURGE')
+            )
+          });
+          return list;
+        }
+      },
+
+      SUM_06A_LANTERN_PURGE: {
+        quest: 'Finale: Summit', title: 'The Lantern’s Final Price',
+        text: () => [
+          'A silent supernova of sapphire fire explodes across the flooded hall, peeling the black chains cleanly off Yumi’s skin without a single cut of steel! She crumples safely into the shallow ink—while the torn shadow rises roaring behind her!'
+        ],
+        choices: () => [{ label: 'Face the Void Manifest (Phase 2)', to: 'SUM_08_VOID_PHASE2' }]
+      },
+
+      SUM_07_YUMI_PHASE1: {
+        quest: 'Finale: Summit', title: 'Phase 1: The Vessel',
+        onEnter: () => {
+          const truth = state.visited.yumiTruthBonus;
+          const startHp = (truth && hasKeyword('YUMI_LULLABY')) ? 14 : 16;
+          startCombat({
+            id: 'sum_yumi', title: 'Possessed Yumi (Reduce to 6 HP)',
+            advantage: truth,
+            doubleFirstHit: truth,
+            winHpThreshold: 6,
+            enemies: [{ name: 'Yumi (Possessed)', def: 9, hp: startHp, dmg: 3, spiritDmg: true }],
+            onWin: 'SUM_08_VOID_PHASE2'
+          });
+        },
+        text: () => [
+          'You charge across the ink-black mirror, striking with surgical restraint to break the demon’s chains without slaying the fragile maiden inside. <strong>Reduce her Health to 6 or lower to expel the parasite!</strong>'
+        ],
+        choices: () => []
+      },
+
+      SUM_08_VOID_PHASE2: {
+        quest: 'Finale: Summit', title: 'Phase 2: The Oni of Void',
+        onEnter: () => {
+          startCombat({
+            id: 'sum_void', title: 'Final Boss: The Oni of Void',
+            special: 'VOID_GAZE',
+            enemies: [{ name: 'The Oni of Void', def: 9, hp: 14, dmg: 4, spiritDmg: true }],
+            onWin: 'SUM_09_FINAL_CHOICE'
+          });
+        },
+        text: () => [
+          'The torn shadows rush together into a twenty-foot tear in creation—a faceless horned <strong>Oni of Void</strong> with a blinding purple rift pulsing across its brow. <em>“I will devour everything you are until nothing remains but winter and silence!”</em>',
+          '<em>(Phase 2 is a brand-new combat: Gale Slash and Fan of Galeforce are refreshed!)</em>'
+        ],
+        choices: () => []
+      },
+
+      SUM_09_FINAL_CHOICE: {
+        quest: 'Finale: Summit', title: 'The Heart of the Storm',
+        text: () => [
+          'Your final stroke cleaves clean through the Oni’s silhouette. Crashing into the ink, the dying Void claws desperately back toward Yumi’s unconscious body. You step between them, cloak charred, knuckles bleeding.',
+          'The fate of the Shrine Maiden, the Valley of Ash, and your own soul hangs balanced on this single heartbeat.'
+        ],
+        choices: () => {
+          if (hasKeyword('FORGOTTEN')) {
+            return [{
+              label: 'Your mind is hollow ([FORGOTTEN]) — the choice is no longer yours…',
+              lantern: true,
+              to: 'END_D_HOLLOW'
+            }];
+          }
+          const list = [
+            { label: 'A) Raise your blade and strike the demon down', sub: 'Duty — sever the Void completely, even if the shock shatters Yumi’s mind.', to: 'END_A_IRON_SENTINEL' },
+            { label: 'B) Drop your weapon and draw the demon into your own chest', sub: 'Sacrifice — trap the darkness inside yourself and carry it off the peak.', to: 'END_B_GHOST_IN_RAIN' }
+          ];
+          if (hasQuestItem('Carved Wooden Dog') && state.karma >= 1) {
+            list.push({
+              label: 'C) Lower your sword and hold out the Carved Wooden Dog',
+              sub: 'True Path Unlocked ([Carved Wooden Dog] + Positive Karma)!',
+              lantern: true,
+              to: 'END_C_DAWN_KAGAWA'
+            });
+          }
+          return list;
+        }
+      },
+
+      /* ==================== ENDINGS & DEATH ==================== */
+      END_A_IRON_SENTINEL: {
+        quest: 'Ending A (Duty)', title: 'The Iron Sentinel',
+        isEnding: true,
+        text: () => [
+          'You raise your katana in pure, cold geometry. <em>Sei-to.</em> The Perfect Cut severs the Void in half before its shriek can leave the dark, dissolving it into harmless grey steam.',
+          'Yumi wakes with clear brown eyes—yet no light remains behind them. The brutal severance has scoured her mind bare. Gently, silently, you carry her down to safe hands in the valley, then climb back up the winding stone road alone. Sweeping the frost from the Broken Shrine, you lift an old bamboo staff and take your silent seat beneath the gate. You are the stone that does not bleed. You are the winter that never breaks.',
+          '<strong>STATUS: SURVIVED (DUTY) — The Ronin became the mountain’s new ghost.</strong>'
+        ],
+        choices: () => [{ label: 'Play Again from Section 1', action: () => confirmRestart() }]
+      },
+
+      END_B_GHOST_IN_RAIN: {
+        quest: 'Ending B (Sacrifice)', title: 'The Ghost in the Rain',
+        isEnding: true,
+        text: () => [
+          'Your katana slips into the black ink. Dropping to one knee, you haul the screaming Void violently into your own chest. Absolute zero freezes your veins as purple fire floods behind your eyes—yet your iron will holds the floodgates shut.',
+          'Shattering the red doors behind you, you sprint blindly into the summit blizzard until the stone stairs end and there is only air. You leap. For one weightless heartbeat, you are free. Years later, farmers say the autumn rain over Kagawa falls strangely warm like tears, and travelers swear a lone silhouette watches over the misty ridgeline until lost children find home.',
+          '<strong>STATUS: HEROIC SACRIFICE — The Valley remembers your name, even when the wind forgets.</strong>'
+        ],
+        choices: () => [{ label: 'Play Again from Section 1', action: () => confirmRestart() }]
+      },
+
+      END_C_DAWN_KAGAWA: {
+        quest: 'Ending C (True Ending)', title: 'Dawn at Kagawa',
+        isEnding: true,
+        text: () => [
+          'You lower your steel and hold out the humble, clumsy <strong>Carved Wooden Dog</strong> upon your open palm. The jagged spear of void halts a finger’s breadth from your brow—seeing the uneven ears, a dead father’s stubborn love, and a Ronin who walked through mud and storm without turning his heart to iron.',
+          'Impossibly, the darkness remembers it was once only Grief and Loneliness. With a long, forgiving sigh, the Oni dissolves into thousands of swirling <strong>black butterflies</strong> that burst beneath the rafters into motes of pure white light. Yumi opens warm, tear-bright brown eyes and whispers, “You stayed.”',
+          'Outside, golden dawn splits the clouds over the Valley of Ash. Leaving your swords and the extinguished Lantern upon the sunlit cedar floor, you walk out hand in hand toward the first emerald shoots of spring.',
+          '<strong>STATUS: TRUE ENDING — The Ronin found peace.</strong>'
+        ],
+        choices: () => [{ label: 'Play Again from Section 1', action: () => confirmRestart() }]
+      },
+
+      END_D_HOLLOW: {
+        quest: 'Ending D (Hollow)', title: 'The Hollow',
+        isEnding: true,
+        text: () => [
+          'The colossal shadow collapses into black water without a sound. Behind you, the pale woman pushes herself up and whispers, “Who… who are you?”',
+          'You search the quiet library of your own skull—for a face, a clan, a reason, even the final five syllables of your own name. Every shelf stands bare. The Lantern has eaten them all. Turning calmly away from the loud sound of her breathing, you step out past the red doors into the blinding white snow until the mountain swallows you whole.',
+          '<strong>STATUS: HOLLOW — The stranger walked on, leaving no footprints.</strong>'
+        ],
+        choices: () => [{ label: 'Play Again from Section 1', action: () => confirmRestart() }]
+      },
+
+      DEATH: {
+        quest: 'Game Over', title: 'The Blade Falls',
+        isEnding: true,
+        text: () => [
+          'Pain—sudden, white-hot, and freezing cold all at once. Your guard breaks a heartbeat too late, and your <em>daisho</em> clatters quietly beside your cheek. Above you, the sky of the Valley of Ash hangs heavy and bruised, and by sunrise even the birds will have forgotten you ever climbed this road.',
+          '<strong>GAME OVER</strong>'
+        ],
+        choices: () => {
+          const list = [];
+          if (state.hubCheckpoint) {
+            list.push({
+              label: 'Defy Fate — Restore from Last Broken Shrine Checkpoint (Section 16)',
+              lantern: true,
+              action: () => {
+                const cp = JSON.parse(JSON.stringify(state.hubCheckpoint));
+                state = cp;
+                state.events = ['Fate turned back — restored to your last visit at the Broken Shrine.'];
+                saveHubCheckpoint();
+                renderAll();
+                saveGame();
+              }
+            });
+          }
+          list.push({ label: 'Begin Anew from Section 1', action: () => confirmRestart() });
+          return list;
+        }
+      }
+    };
+
+    /* ------------------------------------------------------------
+       9. NAVIGATION & RENDERING CONTROLLER
+       ------------------------------------------------------------ */
+    function goToSection(secId) {
+      state.section = secId;
+      state.test = null;
+      const passage = PASSAGES[secId];
+      if (!passage) return;
+      if (passage.onEnter) {
+        passage.onEnter();
+        // If onEnter redirected (e.g., to DEATH), stop here
+        if (state.section !== secId) return;
+      }
+      renderAll();
+      saveGame();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function renderAll() {
+      renderCurrentPassage();
+      renderSidebar();
+    }
+
+    function renderEventBanner() {
+      const banner = document.getElementById('eventLogBanner');
+      if (!state.events || state.events.length === 0) {
+        banner.classList.add('hidden');
+        return;
+      }
+      banner.classList.remove('hidden');
+      banner.innerHTML = state.events.map(e => `<div>✦ ${escapeHtml(e)}</div>`).join('');
+      state.events = [];
+    }
+
+    function renderCurrentPassage() {
+      const p = PASSAGES[state.section];
+      const num = SECTION_NUMBERS[state.section] || '?';
+
+      const card = document.getElementById('passageCard');
+      card.classList.remove('animate-passage');
+      void card.offsetWidth;
+      card.classList.add('animate-passage');
+
+      document.getElementById('sectionBadge').textContent = `SECTION ${num}`;
+      document.getElementById('sectionTitle').textContent = p.title;
+      document.getElementById('questBadge').textContent = p.quest;
+
+      renderEventBanner();
+
+      const proseEl = document.getElementById('passageText');
+      proseEl.innerHTML = p.text().map(para => `<p>${para}</p>`).join('');
+
+      renderCombatPanel();
+      renderTestPanel();
+      renderShopPanel();
+      renderLevelUpPanel();
+      renderCurrentPassageChoices();
+    }
+
+    function renderCurrentPassageChoices() {
+      const p = PASSAGES[state.section];
+      if (state.combat || state.test) {
+        renderChoices([]);
+      } else {
+        renderChoices(p.choices());
+      }
+    }
+
+    function renderChoices(choiceList) {
+      const box = document.getElementById('choicesContainer');
+      if (!choiceList || choiceList.length === 0) {
+        box.classList.add('hidden');
+        box.innerHTML = '';
+        return;
+      }
+      box.classList.remove('hidden');
+      box.innerHTML = '';
+
+      choiceList.forEach(ch => {
+        const btn = document.createElement('button');
+        btn.className = `choice-btn w-full p-4 rounded-xl flex items-center justify-between gap-3 ${ch.lantern ? 'lantern-choice' : ''}`;
+        if (ch.disabled) btn.disabled = true;
+
+        const targetNum = ch.to && SECTION_NUMBERS[ch.to] ? `§${SECTION_NUMBERS[ch.to]}` : '→';
+        btn.innerHTML = `
+          <div>
+            <div class="text-sm sm:text-base font-semibold ${ch.lantern ? 'text-sky-200' : 'text-stone-100'}">${escapeHtml(ch.label)}</div>
+            ${ch.sub ? `<div class="text-xs text-stone-400 mt-1">${escapeHtml(ch.sub)}</div>` : ''}
+          </div>
+          <span class="shrink-0 px-2.5 py-1 rounded-lg bg-black/40 border border-white/10 font-display text-xs font-bold ${ch.lantern ? 'text-sky-300' : 'text-stone-300'}">${targetNum}</span>
+        `;
+
+        btn.onclick = () => {
+          if (ch.action) ch.action();
+          else if (ch.to) goToSection(ch.to);
+        };
+        box.appendChild(btn);
+      });
+    }
+
+    function renderSidebar() {
+      // HP
+      document.getElementById('statHpText').textContent = `${state.hp} / ${state.maxHp}`;
+      document.getElementById('mobileHpPill').textContent = `${state.hp}`;
+      document.getElementById('statHpBar').style.width = `${Math.max(0, Math.round((state.hp / state.maxHp) * 100))}%`;
+
+      // Core stats
+      document.getElementById('statSpeed').textContent = `+${getSpeed()}`;
+      document.getElementById('statBrawn').textContent = `+${getBrawn()}`;
+      document.getElementById('statSpirit').textContent = `+${getSpirit()}`;
+      document.getElementById('statDmg').textContent = `${getWeaponDamage()}${isSanctified() ? ' ★' : ''}`;
+      document.getElementById('statArmor').textContent = `${getArmor()}${hasSpiritWard() ? ' +W' : ''}`;
+      document.getElementById('statGold').textContent = `${state.gold}`;
+
+      // Karma label
+      const kLabel = state.karma >= 1 ? `+${state.karma} (Merciful)` : state.karma <= -1 ? `${state.karma} (Cold)` : '0 (Neutral)';
+      const kEl = document.getElementById('statKarma');
+      kEl.textContent = kLabel;
+      kEl.className = `font-bold ${state.karma >= 1 ? 'text-emerald-400' : state.karma <= -1 ? 'text-red-400' : 'text-stone-200'}`;
+
+      // Equipment
+      document.getElementById('eqWeapon').textContent = `${state.weapon.name} (${state.weapon.dmg} Dmg${state.weapon.sanctified ? ', Sanctified' : ''})`;
+      document.getElementById('eqBody').textContent = `${state.body.name} (${state.body.armor} Arm${state.body.spiritWard ? ', Ward' : ''})`;
+      document.getElementById('eqAccessory').textContent = state.accessory ? state.accessory.name : 'None';
+      document.getElementById('btnSwapAccessory').classList.toggle('hidden', state.ownedAccessories.length < 2 || !!state.combat);
+
+      // Consumables
+      const cBox = document.getElementById('consumablesList');
+      const consEntries = [
+        { key: 'poultice', label: 'Healing Poultice (+8 HP)', count: state.consumables.poultice, usable: !state.combat && state.hp < state.maxHp },
+        { key: 'whetstone', label: 'Whetstone Uses (+1 Dmg)', count: state.consumables.whetstone },
+        { key: 'talisman', label: 'Spirit Talisman (4 Dmg)', count: state.consumables.talisman },
+        { key: 'incense', label: 'Incense Ward', count: state.consumables.incense },
+        { key: 'strawCharm', label: 'Woven Straw Charm', count: state.consumables.strawCharm }
+      ].filter(x => x.count > 0);
+
+      if (consEntries.length === 0) {
+        cBox.innerHTML = '<div class="text-stone-500 italic">No consumables carried.</div>';
+      } else {
+        cBox.innerHTML = consEntries.map(x => `
+          <div class="flex items-center justify-between bg-black/30 px-2.5 py-1.5 rounded-lg border border-white/5">
+            <span>${x.label} <strong class="text-amber-300">×${x.count}</strong></span>
+            ${x.usable ? `<button onclick="usePoulticeOutsideCombat()" class="px-2 py-0.5 rounded bg-emerald-700 hover:bg-emerald-600 text-[10px] font-bold text-white">Use</button>` : ''}
+          </div>
+        `).join('');
+      }
+
+      // Quest Items
+      const qBox = document.getElementById('questItemsList');
+      qBox.innerHTML = state.questItems.map(item => {
+        const extra = (item === 'Carved Wooden Dog') ? (state.dogUsedThisQuest ? ' (Used)' : ' (Ready)') : '';
+        return `<span class="px-2 py-1 rounded-md bg-amber-950/50 border border-amber-500/35 text-amber-200 text-[11px] font-medium">${escapeHtml(item)}${extra}</span>`;
+      }).join('');
+
+      // Keywords
+      const kBox = document.getElementById('keywordsList');
+      if (state.keywords.length === 0) {
+        kBox.innerHTML = '<span class="text-stone-500 italic">None yet.</span>';
+      } else {
+        kBox.innerHTML = state.keywords.map(kw => {
+          const isSeal = kw.startsWith('SEAL_');
+          const isHollow = kw === 'FORGOTTEN';
+          const cls = isHollow ? 'bg-purple-950/70 border-purple-400/50 text-purple-200'
+            : isSeal ? 'bg-emerald-950/60 border-emerald-500/40 text-emerald-300'
+            : 'bg-stone-800/80 border-white/10 text-stone-300';
+          return `<span class="px-2 py-0.5 rounded border ${cls}">[${escapeHtml(kw)}]</span>`;
+        }).join('');
+      }
+
+      // Memories
+      const rem = remainingMemories().length;
+      document.getElementById('memoriesCount').textContent = `${rem} / 5 Left`;
+      document.getElementById('lanternOrb').className = `w-2.5 h-2.5 rounded-full ${rem > 0 ? 'bg-sky-400 lantern-flame' : 'bg-stone-600'}`;
+      document.getElementById('memoriesList').innerHTML = state.memories.map(m => `
+        <li class="px-2.5 py-1.5 rounded-lg border ${
+          m.burned ? 'bg-black/20 border-white/5 text-stone-500 line-through' : 'bg-sky-950/25 border-sky-500/20 text-sky-100'
+        }">
+          <span class="text-[10px] text-stone-400 mr-1">#${m.id}</span> ${escapeHtml(m.text)}
+        </li>
+      `).join('');
+    }
+
+    /* ------------------------------------------------------------
+       10. STARTUP, SAVE RESUME, & MODAL CONTROLS
+       ------------------------------------------------------------ */
+    function startNewGame() {
+      const mems = [
+        { id: 1, label: "A Loved One's Face", text: document.getElementById('memInput1').value.trim() || "My Mother's Face", burned: false },
+        { id: 2, label: "Your Origin", text: document.getElementById('memInput2').value.trim() || "The Name of My Clan", burned: false },
+        { id: 3, label: "A Moment of Peace", text: document.getElementById('memInput3').value.trim() || "Summer Rain in the Garden", burned: false },
+        { id: 4, label: "Your Deepest Regret", text: document.getElementById('memInput4').value.trim() || "The Lord I Failed", burned: false },
+        { id: 5, label: "Your Own Name", text: document.getElementById('memInput5').value.trim() || "Kenji of Kagawa", burned: false }
+      ];
+      state = createDefaultState(mems);
+      enterGameView();
+      goToSection('PRO_01_RUINS');
+    }
+
+    function resumeSavedGame() {
+      try {
+        const raw = localStorage.getItem(SAVE_KEY);
+        if (!raw) return;
+        state = JSON.parse(raw);
+        enterGameView();
+        renderAll();
+      } catch (e) {}
+    }
+
+    function enterGameView() {
+      document.getElementById('setupScreen').classList.add('hidden');
+      document.getElementById('gameScreen').classList.remove('hidden');
+      document.getElementById('btnRestartTop').classList.remove('hidden');
+    }
+
+    function toggleMobileSheet() {
+      const sb = document.getElementById('characterSidebar');
+      sb.classList.toggle('hidden');
+      if (!sb.classList.contains('hidden')) {
+        sb.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    }
+
+    function openRulesModal() { document.getElementById('rulesModal').classList.remove('hidden'); }
+    function closeRulesModal() { document.getElementById('rulesModal').classList.add('hidden'); }
+    function openConfirmRestart() { document.getElementById('restartModal').classList.remove('hidden'); }
+    function closeRestartModal() { document.getElementById('restartModal').classList.add('hidden'); }
+
+    function confirmRestart() {
+      closeRestartModal();
+      try { localStorage.removeItem(SAVE_KEY); } catch (e) {}
+      state = null;
+      document.getElementById('gameScreen').classList.add('hidden');
+      document.getElementById('setupScreen').classList.remove('hidden');
+      document.getElementById('btnRestartTop').classList.add('hidden');
+      document.getElementById('resumeBanner').classList.add('hidden');
+    }
+
+    // Check for existing save on page load
+    window.addEventListener('DOMContentLoaded', () => {
+      try {
+        const raw = localStorage.getItem(SAVE_KEY);
+        if (raw) {
+          const saved = JSON.parse(raw);
+          if (saved && saved.section && PASSAGES[saved.section]) {
+            const num = SECTION_NUMBERS[saved.section] || 1;
+            document.getElementById('resumeSummary').textContent = `Section ${num}: ${PASSAGES[saved.section].title} • ${saved.hp}/${saved.maxHp} HP • ${saved.gold} Gold`;
+            document.getElementById('resumeBanner').classList.remove('hidden');
+          }
+        }
+      } catch (e) {}
+    });
+  </script>
+</body>
+</html>

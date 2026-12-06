@@ -1,4 +1,104 @@
-<!-- ... existing code ... -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>The Ronin of the Spirit Realm — Interactive Gamebook</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;800&family=Crimson+Pro:ital,wght@0,400;0,600;0,700;1,400;1,600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --ink-bg: #0c0c0f;
+      --paper-card: #141418;
+      --paper-elevated: #1c1b20;
+      --accent-crimson: #dc2626;
+      --accent-gold: #eab308;
+      --lantern-glow: rgba(56, 189, 248, 0.35);
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      background-color: var(--ink-bg);
+      background-image:
+        radial-gradient(ellipse at 50% -10%, rgba(127, 29, 29, 0.22), transparent 58%),
+        radial-gradient(ellipse at 90% 90%, rgba(14, 116, 144, 0.14), transparent 52%);
+      color: #e7e5e4;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    .font-display {
+      font-family: 'Cinzel', Georgia, serif;
+    }
+
+    .font-prose {
+      font-family: 'Crimson Pro', Georgia, serif;
+      font-size: 1.18rem;
+      line-height: 1.78;
+    }
+
+    .font-prose p + p {
+      margin-top: 1.05rem;
+    }
+
+    /* Ambient floating ash particles canvas */
+    #ashCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 0;
+      opacity: 0.55;
+    }
+
+    .app-layer {
+      position: relative;
+      z-index: 10;
+    }
+
+    /* Subtle paper-and-ink card styling */
+    .ink-card {
+      background: linear-gradient(180deg, rgba(24, 23, 28, 0.96), rgba(16, 16, 20, 0.98));
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+    }
+
+    /* Animated Dice Box */
+    .die-face {
+      width: 3rem;
+      height: 3rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 0.65rem;
+      font-family: 'Cinzel', serif;
+      font-weight: 800;
+      font-size: 1.35rem;
+      background: linear-gradient(145deg, #292524, #1c1917);
+      border: 1px solid rgba(231, 229, 228, 0.25);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.15), 0 6px 14px rgba(0, 0, 0, 0.5);
+      color: #fafaf9;
+    }
+
+    .die-roll-anim {
+      animation: dieShake 0.35s ease-out;
+    }
+
+    @keyframes dieShake {
+      0% { transform: rotate(-14deg) scale(0.92); }
+      40% { transform: rotate(12deg) scale(1.08); }
+      75% { transform: rotate(-5deg) scale(0.98); }
+      100% { transform: rotate(0deg) scale(1); }
+    }
+
     .lantern-flame {
       box-shadow: 0 0 16px var(--lantern-glow);
     }
@@ -29,7 +129,7 @@
       width: 100%;
       height: auto;
       aspect-ratio: 800 / 310;
-      animation: charcoalReveal 0.55s ease-out forwards;
+      animation: charcoalReveal 0.5s ease-out forwards;
     }
 
     .charcoal-caption {
@@ -40,18 +140,33 @@
     }
 
     @keyframes charcoalReveal {
-      from { opacity: 0; filter: contrast(1.25) blur(1.5px); }
-      to { opacity: 1; filter: contrast(1.04) blur(0); }
+      from { opacity: 0; filter: contrast(1.22) blur(1.2px); }
+      to { opacity: 1; filter: contrast(1.03) blur(0); }
     }
 
     /* Custom subtle scrollbars */
-/* ... existing code ... -->
+    ::-webkit-scrollbar {
+      width: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0c0c0f;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #292524;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #44403c;
+    }
+  </style>
+</head>
+
 <body class="relative selection:bg-red-700/40 selection:text-white">
   <!-- Ambient Floating Ash / Mist Canvas -->
   <canvas id="ashCanvas"></canvas>
 
-  <!-- Shared SVG Charcoal Texture Filters & Dry-Brush Patterns (Kept in DOM with 0x0 size so filters render in all browsers) -->
-  <svg aria-hidden="true" style="position:absolute; width:0; height:0; overflow:hidden; pointer-events:none;">
+  <!-- Shared SVG Charcoal Texture Filters & Dry-Brush Patterns (Kept offscreen with 1x1 size so filters render reliably across all browsers) -->
+  <svg aria-hidden="true" width="1" height="1" style="position:fixed; left:-9999px; top:-9999px; opacity:0; pointer-events:none;">
     <defs>
       <!-- Gritty Charcoal Edge Displacement -->
       <filter id="charcoal-rough" x="-8%" y="-8%" width="116%" height="116%">
@@ -120,27 +235,144 @@
   <!-- ============================================================
        TOP NAVIGATION BAR
        ============================================================ -->
-<!-- ... existing code ... -->
-        <button id="btnToggleArt" onclick="toggleIllustrations()" class="px-3 py-1.5 rounded-lg bg-stone-800/80 hover:bg-stone-700 border border-white/10 text-xs font-medium text-stone-200 transition" title="Toggle charcoal illustrations">
+  <header class="app-layer sticky top-0 z-30 border-b border-white/10 bg-[#0c0c0f]/90 backdrop-blur-md">
+    <div class="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <!-- Inline Torii / Lantern Emblem -->
+        <div class="w-9 h-9 rounded-lg bg-gradient-to-br from-red-900/80 to-stone-900 border border-red-500/30 flex items-center justify-center shrink-0">
+          <svg class="w-5 h-5 text-red-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <path d="M3 6h18M5 10h14M7 6v14M17 6v14M12 10v3" stroke-linecap="round" />
+          </svg>
+        </div>
+        <div class="truncate">
+          <h1 class="font-display text-sm sm:text-base font-bold tracking-wider text-stone-100 truncate">
+            THE RONIN OF THE SPIRIT REALM
+          </h1>
+          <p class="text-[11px] text-stone-400 hidden sm:block">Interactive 2d6 Solo Gamebook • v2.2 Edition</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <button id="btnMobileSheet" onclick="toggleMobileSheet()" class="lg:hidden hidden px-2.5 py-1.5 rounded-lg bg-stone-800 hover:bg-stone-700 border border-white/10 text-xs font-medium text-stone-200 transition">
+          Sheet <span id="mobileHpPill" class="ml-1 text-red-400 font-bold">20</span>
+        </button>
+
+        <button id="btnToggleArt" onclick="toggleIllustrations()" class="px-2.5 sm:px-3 py-1.5 rounded-lg bg-stone-800/80 hover:bg-stone-700 border border-white/10 text-xs font-medium text-stone-200 transition" title="Toggle charcoal illustrations">
           Art: On
         </button>
 
-        <button onclick="openRulesModal()" class="px-3 py-1.5 rounded-lg bg-stone-800/80 hover:bg-stone-700 border border-white/10 text-xs font-medium text-stone-200 transition">
+        <button onclick="openRulesModal()" class="px-2.5 sm:px-3 py-1.5 rounded-lg bg-stone-800/80 hover:bg-stone-700 border border-white/10 text-xs font-medium text-stone-200 transition">
           Rules
         </button>
 
-        <button id="btnRestartTop" onclick="openConfirmRestart()"
-<!-- ... existing code ... -->
+        <button id="btnRestartTop" onclick="openConfirmRestart()" class="hidden px-2.5 sm:px-3 py-1.5 rounded-lg bg-red-950/70 hover:bg-red-900/70 border border-red-500/30 text-xs font-medium text-red-200 transition">
+          New Game
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ============================================================
+       MAIN CONTENT CONTAINER
+       ============================================================ -->
+  <main class="app-layer max-w-6xl mx-auto px-4 py-6 sm:py-8">
+
+    <!-- 1. TITLE & MEMORY LANTERN SETUP SCREEN -->
+    <section id="screenSetup" class="max-w-3xl mx-auto">
+      <div class="ink-card rounded-2xl p-6 sm:p-10 text-center">
         <p class="text-xs uppercase tracking-[0.28em] text-red-400 font-semibold mb-3">A Solo Dark-Fantasy Gamebook</p>
-        <h2 class="font-display text-3xl sm:text-5xl font-extrabold tracking-wide text-stone-100 mb-4 leading-tight">
+        <h2 class="font-display text-3xl sm:text-5xl font-extrabold tracking-wide text-stone-100 mb-5 leading-tight">
           The Ronin of the<br class="hidden sm:inline" /> Spirit Realm
         </h2>
 
         <!-- Title Screen Hero Charcoal Illustration -->
         <figure id="titleHeroIllustration" class="charcoal-frame max-w-2xl mx-auto mb-6"></figure>
 
-        <p class="font-prose text-stone-300 max-w-xl mx-auto mb-8">
-<!-- ... existing code ... -->
+        <p class="font-prose text-stone-300 max-w-xl mx-auto mb-7">
+          You are a masterless samurai walking the smoking ruins of the Valley of Ash. Armed only with rusted steel and a cursed iron lantern that burns your own memories instead of oil, you must ascend the mountain and confront the shadow eating the world.
+        </p>
+
+        <!-- Resume Save Banner (if localStorage save exists) -->
+        <div id="resumeBox" class="hidden mb-7 p-4 rounded-xl bg-sky-950/40 border border-sky-400/30 flex flex-col sm:flex-row items-center justify-between gap-3 text-left">
+          <div>
+            <p class="text-sm font-semibold text-sky-200">Saved Journey Found</p>
+            <p id="resumeMeta" class="text-xs text-stone-400">Continue right where you left off.</p>
+          </div>
+          <button onclick="resumeSavedGame()" class="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-semibold text-sm shadow-lg shadow-sky-950/50 transition">
+            Resume Journey
+          </button>
+        </div>
+
+        <!-- Memory Lantern Customization Form -->
+        <div class="text-left bg-stone-950/70 border border-sky-400/25 rounded-2xl p-5 sm:p-6 mb-7">
+          <div class="flex items-center gap-2.5 mb-2">
+            <span class="w-3 h-3 rounded-full bg-sky-400 lantern-flame inline-block"></span>
+            <h3 class="font-display text-base sm:text-lg font-bold text-sky-200 tracking-wide">
+              Inscribe Your Five Memories
+            </h3>
+          </div>
+          <p class="text-xs sm:text-sm text-stone-400 mb-4 leading-relaxed">
+            The <span class="text-sky-300 font-medium">Lantern of the Unseen</span> reveals spirits and shatters illusions, but every time you ignite its flame, you must burn one of these memories forever. Keep the defaults or personalize your Ronin’s past:
+          </p>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-[11px] uppercase tracking-wider text-stone-400 mb-1">1. A Loved One’s Face</label>
+              <input id="memInput0" type="text" value="My Mother’s Face" maxlength="48"
+                class="w-full px-3.5 py-2.5 rounded-xl bg-stone-900 border border-white/10 focus:border-sky-400/60 focus:outline-none text-sm text-stone-100" />
+            </div>
+            <div>
+              <label class="block text-[11px] uppercase tracking-wider text-stone-400 mb-1">2. Your Origin</label>
+              <input id="memInput1" type="text" value="The Name of My Clan" maxlength="48"
+                class="w-full px-3.5 py-2.5 rounded-xl bg-stone-900 border border-white/10 focus:border-sky-400/60 focus:outline-none text-sm text-stone-100" />
+            </div>
+            <div>
+              <label class="block text-[11px] uppercase tracking-wider text-stone-400 mb-1">3. A Moment of Peace</label>
+              <input id="memInput2" type="text" value="Summer Rain in the Garden" maxlength="48"
+                class="w-full px-3.5 py-2.5 rounded-xl bg-stone-900 border border-white/10 focus:border-sky-400/60 focus:outline-none text-sm text-stone-100" />
+            </div>
+            <div>
+              <label class="block text-[11px] uppercase tracking-wider text-stone-400 mb-1">4. Your Deepest Regret</label>
+              <input id="memInput3" type="text" value="The Lord I Failed" maxlength="48"
+                class="w-full px-3.5 py-2.5 rounded-xl bg-stone-900 border border-white/10 focus:border-sky-400/60 focus:outline-none text-sm text-stone-100" />
+            </div>
+            <div class="sm:col-span-2">
+              <label class="block text-[11px] uppercase tracking-wider text-amber-300/90 mb-1">
+                5. Your Own Name <span class="text-stone-500 normal-case">(Always burned LAST — losing this triggers [FORGOTTEN])</span>
+              </label>
+              <input id="memInput4" type="text" value="Kenji of Kagawa" maxlength="48"
+                class="w-full px-3.5 py-2.5 rounded-xl bg-stone-900 border border-amber-400/30 focus:border-amber-400 focus:outline-none text-sm text-stone-100" />
+            </div>
+          </div>
+        </div>
+
+        <button onclick="startNewAdventure()" class="w-full sm:w-auto px-8 py-3.5 rounded-xl bg-gradient-to-r from-red-700 to-red-600 hover:from-red-600 hover:to-red-500 text-white font-display font-bold tracking-wider text-base shadow-xl shadow-red-950/60 transition transform hover:-translate-y-0.5">
+          Begin at Section 1
+        </button>
+      </div>
+    </section>
+
+    <!-- 2. MAIN GAMEPLAY WORKSPACE -->
+    <section id="screenGame" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+      <!-- LEFT / PRIMARY STORY COLUMN -->
+      <div class="lg:col-span-8 space-y-5">
+        <article class="ink-card rounded-2xl p-5 sm:p-8">
+          <!-- Section Header Badge -->
+          <div class="flex flex-wrap items-center justify-between gap-2 pb-4 mb-5 border-b border-white/10">
+            <div class="flex items-center gap-2.5">
+              <span id="sectionNumberBadge" class="px-3 py-1 rounded-lg bg-red-950/80 border border-red-500/35 font-display text-xs font-bold tracking-widest text-red-300">
+                SECTION 1
+              </span>
+              <span id="sectionQuestTag" class="text-xs uppercase tracking-widest text-stone-400 font-medium">
+                Prologue
+              </span>
+            </div>
+            <span id="sectionTitleLabel" class="font-display text-sm sm:text-base font-bold text-stone-200 tracking-wide">
+              The Ashes of Kagawa
+            </span>
+          </div>
+
           <!-- Status / Event Toast Banner inside Passage -->
           <div id="eventLogBanner" class="hidden mb-5 p-3.5 rounded-xl bg-amber-950/35 border border-amber-500/30 text-sm text-amber-200 space-y-1"></div>
 
@@ -149,24 +381,896 @@
 
           <!-- Story Prose -->
           <div id="passageText" class="font-prose text-stone-200"></div>
-<!-- ... existing code ... -->
+
+          <!-- Interactive Panel: Combat / Skill Test / Shop / Level Up / Memory Burn -->
+          <div id="interactiveZone" class="mt-6"></div>
+
+          <!-- Outgoing Story Choices -->
+          <div id="choicesZone" class="mt-7 space-y-3"></div>
+        </article>
+      </div>
+
+      <!-- RIGHT / CHARACTER SHEET SIDEBAR (Desktop) -->
+      <aside id="desktopSheetHost" class="hidden lg:block lg:col-span-4 sticky top-20"></aside>
+    </section>
+  </main>
+
+  <!-- ============================================================
+       MOBILE CHARACTER SHEET SLIDE-OVER DRAWER
+       ============================================================ -->
+  <div id="mobileSheetModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex justify-end">
+    <div class="w-full max-w-sm bg-[#121216] h-full overflow-y-auto p-4 border-l border-white/10">
+      <div class="flex items-center justify-between pb-3 mb-3 border-b border-white/10">
+        <h3 class="font-display font-bold text-stone-100 tracking-wider text-sm">RONIN CHARACTER SHEET</h3>
+        <button onclick="toggleMobileSheet()" class="px-3 py-1 rounded-lg bg-stone-800 text-stone-200 text-xs font-semibold">Close</button>
+      </div>
+      <div id="mobileSheetHost"></div>
+    </div>
+  </div>
+
+  <!-- ============================================================
+       RULES REFERENCE MODAL
+       ============================================================ -->
+  <div id="rulesModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="ink-card rounded-2xl max-w-2xl w-full max-h-[85vh] overflow-y-auto p-6 sm:p-8">
+      <div class="flex items-center justify-between pb-4 mb-4 border-b border-white/10">
+        <h3 class="font-display text-xl font-bold text-stone-100">The Ronin’s Code (2d6 Rules)</h3>
+        <button onclick="closeRulesModal()" class="px-3 py-1.5 rounded-lg bg-stone-800 hover:bg-stone-700 text-stone-200 text-xs font-semibold">Close</button>
+      </div>
+      <div class="space-y-4 text-sm text-stone-300 leading-relaxed">
+        <div>
+          <h4 class="font-display text-red-400 font-bold mb-1">Combat (2d6 + Speed vs. Defense)</h4>
+          <p>Roll <strong>2d6 + Speed</strong>. Meet or beat Enemy Defense to deal your Weapon Damage and take <strong>0 Damage</strong>. Miss and the enemy deals <strong>Enemy Damage − your Armor</strong> (minimum 1). Natural <strong>Double 6s</strong> always hit for Double Damage; natural <strong>Double 1s</strong> always miss.</p>
+          <p class="mt-1">Against multiple foes, declare your target before rolling. A hit keeps everyone at bay; a miss means all living enemies strike together (subtract Armor once).</p>
+        </div>
+        <div>
+          <h4 class="font-display text-sky-400 font-bold mb-1">The Memory Lantern</h4>
+          <p>Igniting the Lantern permanently crosses out one of your 5 Memories. Slots #1–#4 are always burned first; <strong>Memory #5 (Your Own Name)</strong> is always burned last and triggers <strong>[FORGOTTEN]</strong>. Burning your first Memory anywhere grants <strong>[SCARRED]</strong>.</p>
+        </div>
+        <div>
+          <h4 class="font-display text-amber-400 font-bold mb-1">Special Tags &amp; Karma</h4>
+          <ul class="list-disc pl-5 space-y-1">
+            <li><strong>Spirit Damage:</strong> Ignores physical Armor; reduced only by <em>Spirit Ward</em> (Rice-Straw Cloak) or an <em>Incense Ward</em>.</li>
+            <li><strong>Armored (−1) / Incorporeal (half dmg):</strong> Ignored by the <em>Sanctified Katana</em> and <em>Spirit Talismans</em>.</li>
+            <li><strong>Karma:</strong> Uncapped alignment. <strong>+1 or higher</strong> is Merciful; <strong>0</strong> is Neutral; <strong>−1 or lower</strong> is Cold.</li>
+            <li><strong>Carved Wooden Dog:</strong> Once per Quest (Prologue, Ota, Forest, Summit), re-roll any failed 2d6 combat or skill roll!</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================================================
+       CONFIRM RESTART MODAL (No browser confirm())
+       ============================================================ -->
+  <div id="confirmRestartModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="ink-card rounded-2xl max-w-md w-full p-6 text-center">
+      <h3 class="font-display text-lg font-bold text-stone-100 mb-2">Begin a New Journey?</h3>
+      <p class="text-sm text-stone-400 mb-6">This will return to the Title Screen so you can start fresh with new Memories.</p>
+      <div class="flex items-center justify-center gap-3">
+        <button onclick="closeConfirmRestart()" class="px-4 py-2 rounded-xl bg-stone-800 hover:bg-stone-700 text-stone-200 text-sm font-medium">Cancel</button>
+        <button onclick="confirmReturnToTitle()" class="px-5 py-2 rounded-xl bg-red-700 hover:bg-red-600 text-white text-sm font-semibold">Return to Title</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================================================
+       INLINE GAMEBOOK ENGINE & COMPLETE 85-SECTION CONTENT
+       ============================================================ -->
+  <script>
     /* ------------------------------------------------------------
-       9. CHARCOAL & SUMI-E ILLUSTRATION LIBRARY
+       1. AMBIENT ASH CANVAS
+       ------------------------------------------------------------ */
+    (function initAshCanvas() {
+      const canvas = document.getElementById('ashCanvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      let w = 0, h = 0;
+      const flakes = [];
+      const COUNT = 42;
+
+      function resize() {
+        w = canvas.width = window.innerWidth;
+        h = canvas.height = window.innerHeight;
+      }
+
+      function createFlake(randomY) {
+        return {
+          x: Math.random() * w,
+          y: randomY ? Math.random() * h : -10,
+          r: Math.random() * 2.1 + 0.7,
+          vx: (Math.random() - 0.35) * 0.45,
+          vy: Math.random() * 0.55 + 0.25,
+          alpha: Math.random() * 0.45 + 0.15,
+          ember: Math.random() < 0.14
+        };
+      }
+
+      resize();
+      for (let i = 0; i < COUNT; i++) flakes.push(createFlake(true));
+      window.addEventListener('resize', resize);
+
+      function tick() {
+        ctx.clearRect(0, 0, w, h);
+        for (const f of flakes) {
+          f.x += f.vx;
+          f.y += f.vy;
+          if (f.y > h + 12 || f.x > w + 12 || f.x < -12) {
+            Object.assign(f, createFlake(false));
+          }
+          ctx.beginPath();
+          ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+          ctx.fillStyle = f.ember
+            ? `rgba(249, 115, 22, ${f.alpha})`
+            : `rgba(214, 211, 209, ${f.alpha})`;
+          ctx.fill();
+        }
+        requestAnimationFrame(tick);
+      }
+      tick();
+    })();
+
+    /* ------------------------------------------------------------
+       2. SECTION NUMBER MAP (Audited 1–85 Shuffled Map)
+       ------------------------------------------------------------ */
+    const SEC_NUM = {
+      PRO_01_RUINS: 1, OTA_06_BOG_TRACK: 2, FOR_07C_SHADOW_SUTRA: 3, PRO_08A_RESPECT: 4,
+      HUB_KEEPER_CURSE: 5, OTA_04_SCARECROW: 6, SUM_03_GAUNTLET: 7, FOR_05A_TANUKI_GOLD: 8,
+      OTA_10_FIGHT_HANA: 9, PRO_03_GAKI_OBSERVE: 10, FOR_09B_HEART: 11, OTA_02B_PRESS: 12,
+      SUM_06A_LANTERN_PURGE: 13, FOR_03_MAZE: 14, DEATH: 15, HUB_COURTYARD: 16,
+      OTA_08B_QUESTION: 17, PRO_05A_WOODEN_DOG: 18, FOR_10_SOJOBO_BOSS: 19, SUM_02_BLEEDING_PATH: 20,
+      OTA_12A_NEW_ORDER: 21, HUB_TEA_GREEN: 22, FOR_01A_GHOST_PATH: 23, PRO_02_GAKI_AMBUSH: 24,
+      OTA_02_VILLAGE: 25, SUM_07_YUMI_PHASE1: 26, FOR_07A_SHADOW_FIGHT: 27, OTA_05_GRANARY: 28,
+      PRO_07_GHOST_BRIDGE: 29, HUB_SHOP: 30, SUM_09_FINAL_CHOICE: 31, OTA_07_MIRE: 32,
+      SUM_04_AKUMA: 33, PRO_05_CACHE: 34, FOR_09A_STRENGTH: 35, OTA_09_CAMP: 36,
+      HUB_KEEPER: 37, FOR_06_TANUKI_FIGHT: 38, END_A_IRON_SENTINEL: 39, PRO_04_GAKI_HONOR: 40,
+      OTA_11_MERCY_HANA: 41, SUM_01_OPEN_GATE: 42, FOR_02_KODAMA_SHRINE: 43, OTA_12_GUARDS: 44,
+      PRO_08_SHRINE_GATE: 45, HUB_TEA: 46, FOR_08_SCROLL: 47, OTA_13B_BOSS_MERCY: 48,
+      SUM_08_VOID_PHASE2: 49, FOR_12_SOJOBO_TRUTH: 50, FOR_01_EDGE: 51, PRO_06_LANDSLIDE: 52,
+      OTA_08A_ASSASSINATE: 53, FOR_04_STONE_TRAP: 54, HUB_KEEPER_WHO: 55, SUM_05_RESTING_PLACE: 56,
+      OTA_04A_CREST: 57, END_B_GHOST_IN_RAIN: 58, FOR_07B_SHADOW_LANTERN: 59, PRO_05B_GOLD_POUCH: 60,
+      OTA_03_PREP: 61, FOR_05_TANUKI: 62, SUM_02A_LANTERN_VANGUARD: 63, HUB_TEA_PLUM: 64,
+      OTA_10A_DUTY_AFTERMATH: 65, FOR_09_SOJOBO: 66, OTA_07A_DIVE: 67, SUM_06_SANCTUM: 68,
+      FOR_09C_LEAF: 69, OTA_02A_ACCEPT: 70, FOR_11_ILLUSION: 71, OTA_01_APPROACH: 72,
+      PRO_08B_COLD: 73, OTA_13A_BOSS_BUTCHER: 74, HUB_KEEPER_AKUMA: 75, FOR_07_JIZO_CLEARING: 76,
+      OTA_08_SENTRY: 77, END_D_HOLLOW: 78, OTA_09B_STANDOFF: 79, OTA_05A_GRANARY_LANTERN: 80,
+      FOR_05B_TANUKI_MEMORY: 81, OTA_08C_SNEAK: 82, OTA_14_CLEANSING: 83, FOR_04B_THICKET: 84,
+      END_C_DAWN_KAGAWA: 85
+    };
+
+    /* ------------------------------------------------------------
+       3. GAME STATE & PERSISTENCE
+       ------------------------------------------------------------ */
+    const SAVE_KEY = 'ronin_spirit_realm_save_v22';
+    let state = null;
+    let pendingBanner = [];
+
+    function createInitialState(memories) {
+      return {
+        section: 'PRO_01_RUINS',
+        quest: 'Prologue',
+        hp: 20,
+        maxHp: 20,
+        speed: 1,
+        brawn: 1,
+        spirit: 1,
+        gold: 0,
+        karma: 0,
+        weapon: { id: 'rusted', name: 'Rusted Daisho', dmg: 2, speedBonus: 0, sanctified: false },
+        body: { id: 'robes', name: 'Tattered Robes', armor: 0, spiritWard: 0 },
+        accessory: null,
+        ownedAccessories: [],
+        questItems: [],
+        consumables: { poultice: 0, whetstone: 0, talisman: 0, incense: 0, strawCharm: 0 },
+        keywords: [],
+        memories: memories.map((text, idx) => ({ id: idx + 1, text: text.trim() || `Memory #${idx + 1}`, burned: false })),
+        flags: {
+          teaSpeed: false,
+          dogUsedThisQuest: false,
+          visitedOtaVillage: false,
+          visitedScarecrow: false,
+          visitedGranary: false,
+          sojoboAdv: false,
+          sojoboHeart: false,
+          sojoboIllusionDone: false,
+          yumiTruth: false,
+          vanguardRest: false,
+          shopReturnTo: 'HUB_COURTYARD',
+          enteredSectionOnce: {}
+        },
+        combat: null,
+        pausedSojoboCombat: null,
+        skillState: null,
+        levelUpPending: false,
+        hubCheckpoint: null
+      };
+    }
+
+    function saveGame() {
+      try {
+        localStorage.setItem(SAVE_KEY, JSON.stringify(state));
+      } catch (e) { /* Ignore storage quota issues */ }
+    }
+
+    function saveHubCheckpoint() {
+      const clone = JSON.parse(JSON.stringify(state));
+      clone.hubCheckpoint = null;
+      clone.combat = null;
+      clone.skillState = null;
+      state.hubCheckpoint = clone;
+    }
+
+    /* ------------------------------------------------------------
+       4. DERIVED STATS & HELPERS
+       ------------------------------------------------------------ */
+    function getEffectiveSpeed() {
+      return state.speed
+        + (state.weapon ? state.weapon.speedBonus : 0)
+        + (state.flags.teaSpeed ? 1 : 0);
+    }
+
+    function getEffectiveBrawn() {
+      return state.brawn;
+    }
+
+    function getEffectiveSpirit() {
+      let s = state.spirit;
+      if (hasQuestItem('The Starving Buddha')) s += 1;
+      if (state.accessory && state.accessory.spiritBonus) s += state.accessory.spiritBonus;
+      return s;
+    }
+
+    function getArmor() {
+      return state.body ? state.body.armor : 0;
+    }
+
+    function getSpiritWard() {
+      return state.body ? state.body.spiritWard : 0;
+    }
+
+    function getTrapReduction() {
+      return (state.accessory && state.accessory.trapReduce) ? state.accessory.trapReduce : 0;
+    }
+
+    function hasKeyword(kw) {
+      return state.keywords.includes(kw);
+    }
+
+    function addKeyword(kw) {
+      if (!state.keywords.includes(kw)) {
+        state.keywords.push(kw);
+        pushBanner(`Gained Keyword: [${kw}]`);
+      }
+    }
+
+    function removeKeyword(kw) {
+      state.keywords = state.keywords.filter(k => k !== kw);
+    }
+
+    function hasQuestItem(name) {
+      return state.questItems.includes(name);
+    }
+
+    function addQuestItem(name) {
+      if (!state.questItems.includes(name)) {
+        state.questItems.push(name);
+        pushBanner(`Gained Quest Item: ${name}`);
+      }
+    }
+
+    function equipAccessory(accObj) {
+      if (!state.ownedAccessories.some(a => a.id === accObj.id)) {
+        state.ownedAccessories.push(accObj);
+      }
+      state.accessory = accObj;
+      pushBanner(`Equipped Accessory: ${accObj.name}`);
+    }
+
+    function swapAccessory(accId) {
+      if (state.combat) return;
+      const found = state.ownedAccessories.find(a => a.id === accId);
+      if (found) {
+        state.accessory = found;
+        renderSheet();
+        saveGame();
+      }
+    }
+
+    function remainingMemories() {
+      return state.memories.filter(m => !m.burned);
+    }
+
+    function canBurnMemory() {
+      return remainingMemories().length > 0;
+    }
+
+    function getEligibleBurnMemories() {
+      const firstFour = state.memories.slice(0, 4).filter(m => !m.burned);
+      if (firstFour.length > 0) return firstFour;
+      const fifth = state.memories[4];
+      return fifth && !fifth.burned ? [fifth] : [];
+    }
+
+    function burnSpecificMemory(memId) {
+      const m = state.memories.find(x => x.id === memId && !x.burned);
+      if (!m) return false;
+      m.burned = true;
+      pushBanner(`Memory Burned: "${m.text}" vanished into sapphire flame.`);
+      if (!hasKeyword('SCARRED')) {
+        addKeyword('SCARRED');
+      }
+      if (m.id === 5) {
+        addKeyword('FORGOTTEN');
+        pushBanner('You have burned your own Name. You are now [FORGOTTEN].');
+      }
+      saveGame();
+      renderSheet();
+      return true;
+    }
+
+    function changeHp(delta, reason) {
+      const before = state.hp;
+      state.hp = Math.max(0, Math.min(state.maxHp, state.hp + delta));
+      const diff = state.hp - before;
+      if (diff > 0) pushBanner(`Restored ${diff} Health (${state.hp}/${state.maxHp})${reason ? ' — ' + reason : ''}.`);
+      if (diff < 0) pushBanner(`Lost ${Math.abs(diff)} Health (${state.hp}/${state.maxHp})${reason ? ' — ' + reason : ''}.`);
+      renderSheet();
+    }
+
+    function changeKarma(delta) {
+      state.karma += delta;
+      const sign = delta > 0 ? `+${delta} (Mercy)` : `${delta} (Cold)`;
+      pushBanner(`Karma shifted ${sign} → Now ${state.karma >= 0 ? '+' + state.karma : state.karma}.`);
+    }
+
+    function changeGold(delta) {
+      state.gold = Math.max(0, state.gold + delta);
+      pushBanner(delta >= 0 ? `Gained ${delta} Gold (Total: ${state.gold}g).` : `Spent ${Math.abs(delta)} Gold (Left: ${state.gold}g).`);
+    }
+
+    function pushBanner(msg) {
+      pendingBanner.push(msg);
+    }
+
+    function rollDie() {
+      return Math.floor(Math.random() * 6) + 1;
+    }
+
+    function runOnceForSection(secKey, fn) {
+      if (!state.flags.enteredSectionOnce[secKey]) {
+        state.flags.enteredSectionOnce[secKey] = true;
+        fn();
+      }
+    }
+
+    function usePoulticeOutsideCombat() {
+      if (state.combat || state.consumables.poultice <= 0 || state.hp >= state.maxHp) return;
+      state.consumables.poultice -= 1;
+      changeHp(8, 'Healing Poultice');
+      renderEventBanner();
+      renderSheet();
+      saveGame();
+    }
+
+    /* ------------------------------------------------------------
+       5. COMBAT ENGINE (Full 2d6 Rules + All Boss Mechanics)
+       ------------------------------------------------------------ */
+    function startCombat(cfg) {
+      state.combat = {
+        id: cfg.id,
+        title: cfg.title,
+        enemies: cfg.enemies.map(e => ({ ...e, maxHp: e.hp })),
+        targetIdx: 0,
+        round: 1,
+        advantage: !!cfg.advantage,
+        doubleFirstHit: !!cfg.doubleFirstHit,
+        whetstoneActive: false,
+        galeSlashUsed: false,
+        fanUsed: false,
+        screamSilenced: false,
+        isButcherOkami: !!cfg.isButcherOkami,
+        isMercyOkami: !!cfg.isMercyOkami,
+        isTanuki: !!cfg.isTanuki,
+        isSojobo: !!cfg.isSojobo,
+        isYumi: !!cfg.isYumi,
+        yumiStopHp: cfg.yumiStopHp || 0,
+        isVoidOni: !!cfg.isVoidOni,
+        voidGazePending: false,
+        waves: cfg.waves ? cfg.waves.map(w => ({ ...w, maxHp: w.hp })) : null,
+        waveIdx: 0,
+        winSection: cfg.winSection,
+        loseSection: cfg.loseSection || 'DEATH',
+        lastRoll: null,
+        pendingReroll: null,
+        pendingFanNegate: null,
+        pendingIncenseSpirit: null,
+        log: [cfg.intro || 'Combat begins! Roll 2d6 + Speed to strike.']
+      };
+      saveGame();
+    }
+
+    function getLivingEnemies() {
+      return state.combat.enemies.filter(e => e.hp > 0);
+    }
+
+    function ensureValidTarget() {
+      const c = state.combat;
+      if (!c) return;
+      if (!c.enemies[c.targetIdx] || c.enemies[c.targetIdx].hp <= 0) {
+        const idx = c.enemies.findIndex(e => e.hp > 0);
+        c.targetIdx = idx >= 0 ? idx : 0;
+      }
+    }
+
+    function selectCombatTarget(idx) {
+      if (!state.combat || state.combat.enemies[idx].hp <= 0) return;
+      state.combat.targetIdx = idx;
+      renderInteractiveZone();
+    }
+
+    function activateWhetstoneInCombat() {
+      const c = state.combat;
+      if (!c || c.whetstoneActive || state.consumables.whetstone <= 0) return;
+      state.consumables.whetstone -= 1;
+      c.whetstoneActive = true;
+      c.log.unshift('Sharpened blade with Warrior’s Whetstone (+1 Weapon Damage for this fight).');
+      renderSheet();
+      renderInteractiveZone();
+      saveGame();
+    }
+
+    function computeWeaponDamageAgainst(enemy, isCrit, isDoubleFirst) {
+      let base = state.weapon.dmg + (state.combat.whetstoneActive ? 1 : 0);
+      if (isCrit || isDoubleFirst) base *= 2;
+      if (enemy.armored && !state.weapon.sanctified) {
+        base = Math.max(1, base - enemy.armored);
+      }
+      if (enemy.incorporeal && !state.weapon.sanctified) {
+        base = Math.max(1, Math.floor(base / 2));
+      }
+      return Math.max(1, base);
+    }
+
+    function combatAttack(useGaleSlash = false) {
+      const c = state.combat;
+      if (!c || c.voidGazePending || c.pendingReroll || c.pendingFanNegate || c.pendingIncenseSpirit) return;
+      ensureValidTarget();
+      const target = c.enemies[c.targetIdx];
+
+      // Check Sojobo Aerial Ace on even rounds
+      const sojoboAirborne = c.isSojobo && (c.round % 2 === 0) && !c.advantage;
+      if (sojoboAirborne && !useGaleSlash) {
+        c.log.unshift(`Round ${c.round}: Sojobo rides the high gale! You brace your guard and take 1 Damage (ignores Armor).`);
+        state.hp = Math.max(0, state.hp - 1);
+        c.lastRoll = null;
+        advanceCombatRoundOrEnd();
+        return;
+      }
+
+      // Check automatic Advantage hit
+      if (c.advantage) {
+        const isDbl = c.doubleFirstHit;
+        const dmg = computeWeaponDamageAgainst(target, false, isDbl);
+        target.hp = Math.max(0, target.hp - dmg);
+        c.advantage = false;
+        c.doubleFirstHit = false;
+        c.lastRoll = { auto: true, text: isDbl ? 'Bond of Truth — Auto Double Hit!' : 'Advantage — Automatic First Hit!' };
+        c.log.unshift(`Round ${c.round}: Automatic strike hits ${target.name} for ${dmg} Damage!`);
+        applyOnHitEffects(target);
+        advanceCombatRoundOrEnd();
+        return;
+      }
+
+      let bonus = getEffectiveSpeed();
+      if (useGaleSlash && hasKeyword('Gale Slash') && !c.galeSlashUsed) {
+        c.galeSlashUsed = true;
+        bonus += 2;
+      }
+
+      const d1 = rollDie();
+      const d2 = rollDie();
+      const total = d1 + d2 + bonus;
+      const isDouble6 = (d1 === 6 && d2 === 6);
+      const isDouble1 = (d1 === 1 && d2 === 1);
+      const hit = isDouble6 || (!isDouble1 && total >= target.def);
+
+      c.lastRoll = { d1, d2, bonus, total, targetDef: target.def, hit, isDouble6, isDouble1, usedGale: useGaleSlash };
+
+      if (hit) {
+        const dmg = computeWeaponDamageAgainst(target, isDouble6, false);
+        target.hp = Math.max(0, target.hp - dmg);
+        const tag = isDouble6 ? 'PERFECT CUT (Double 6s)! ' : (useGaleSlash ? 'GALE SLASH! ' : '');
+        c.log.unshift(`Round ${c.round}: ${tag}Rolled [${d1}+${d2}] + ${bonus} = ${total} vs Def ${target.def}. Hit ${target.name} for ${dmg} Damage!`);
+        applyOnHitEffects(target);
+        advanceCombatRoundOrEnd();
+      } else {
+        // Check if Carved Wooden Dog reroll is available
+        if (hasQuestItem('Carved Wooden Dog') && !state.flags.dogUsedThisQuest) {
+          c.pendingReroll = { d1, d2, bonus, useGaleSlash, isDouble1 };
+          c.log.unshift(`Round ${c.round}: Rolled [${d1}+${d2}] + ${bonus} = ${total} vs Def ${target.def} — MISS! Use Carved Wooden Dog to re-roll?`);
+          renderInteractiveZone();
+          saveGame();
+          return;
+        }
+        resolveCombatMiss(isDouble1);
+      }
+    }
+
+    function useDogRerollInCombat() {
+      const c = state.combat;
+      if (!c || !c.pendingReroll) return;
+      const { bonus, useGaleSlash } = c.pendingReroll;
+      c.pendingReroll = null;
+      state.flags.dogUsedThisQuest = true;
+
+      ensureValidTarget();
+      const target = c.enemies[c.targetIdx];
+      const d1 = rollDie();
+      const d2 = rollDie();
+      const total = d1 + d2 + bonus;
+      const isDouble6 = (d1 === 6 && d2 === 6);
+      const isDouble1 = (d1 === 1 && d2 === 1);
+      const hit = isDouble6 || (!isDouble1 && total >= target.def);
+
+      c.lastRoll = { d1, d2, bonus, total, targetDef: target.def, hit, isDouble6, isDouble1, usedGale: useGaleSlash, rerolled: true };
+
+      if (hit) {
+        const dmg = computeWeaponDamageAgainst(target, isDouble6, false);
+        target.hp = Math.max(0, target.hp - dmg);
+        c.log.unshift(`Wooden Dog Re-roll! [${d1}+${d2}] + ${bonus} = ${total} vs Def ${target.def}. Hit ${target.name} for ${dmg} Damage!`);
+        applyOnHitEffects(target);
+        advanceCombatRoundOrEnd();
+      } else {
+        c.log.unshift(`Wooden Dog Re-roll: [${d1}+${d2}] + ${bonus} = ${total} — still missed!`);
+        resolveCombatMiss(isDouble1);
+      }
+    }
+
+    function declineDogRerollInCombat() {
+      const c = state.combat;
+      if (!c || !c.pendingReroll) return;
+      const { isDouble1 } = c.pendingReroll;
+      c.pendingReroll = null;
+      resolveCombatMiss(isDouble1);
+    }
+
+    function resolveCombatMiss(isDouble1) {
+      const c = state.combat;
+      // Mercy Okami Round 3,6,9 Hana Assist protects completely!
+      if (c.isMercyOkami && c.round % 3 === 0) {
+        c.log.unshift(`Round ${c.round}: You miss—but Hana intercepts the Rot-Wolf! You take 0 Damage, and Hana slashes it for 2 bonus Damage!`);
+        c.enemies[0].hp = Math.max(0, c.enemies[0].hp - 2);
+        advanceCombatRoundOrEnd();
+        return;
+      }
+
+      // Check Fan of Galeforce active negate
+      if (state.accessory && state.accessory.id === 'fan' && !c.fanUsed) {
+        c.pendingFanNegate = { isDouble1 };
+        renderInteractiveZone();
+        saveGame();
+        return;
+      }
+
+      applyEnemyCounterattack(isDouble1);
+    }
+
+    function useFanNegate() {
+      const c = state.combat;
+      if (!c || !c.pendingFanNegate) return;
+      c.pendingFanNegate = null;
+      c.fanUsed = true;
+      c.log.unshift(`Fan of Galeforce! A sharp gust throws your foe backward — counterattack negated (0 Damage taken)!`);
+      advanceCombatRoundOrEnd();
+    }
+
+    function declineFanNegate() {
+      const c = state.combat;
+      if (!c || !c.pendingFanNegate) return;
+      const { isDouble1 } = c.pendingFanNegate;
+      c.pendingFanNegate = null;
+      applyEnemyCounterattack(isDouble1);
+    }
+
+    function applyEnemyCounterattack(isDouble1) {
+      const c = state.combat;
+      const living = getLivingEnemies();
+      const isSpiritAtk = living.every(e => e.spiritDmg);
+      let rawDmg = living.reduce((sum, e) => sum + e.dmg, 0);
+      if (c.isTanuki && isDouble1) {
+        rawDmg += 1;
+        c.log.unshift('Drunken Mist! Natural Double 1s — you trip over an illusory root (+1 extra Damage)!');
+      }
+
+      // Offer Incense Ward if incoming is Spirit attack and player has one
+      if (isSpiritAtk && state.consumables.incense > 0) {
+        c.pendingIncenseSpirit = { rawDmg };
+        renderInteractiveZone();
+        saveGame();
+        return;
+      }
+
+      finalizeCounterDamage(rawDmg, isSpiritAtk);
+    }
+
+    function useIncenseInCombat() {
+      const c = state.combat;
+      if (!c || !c.pendingIncenseSpirit) return;
+      c.pendingIncenseSpirit = null;
+      state.consumables.incense -= 1;
+      c.log.unshift('Incense Ward burned! Fragrant temple smoke reduces the incoming Spirit attack to 0 Damage!');
+      renderSheet();
+      advanceCombatRoundOrEnd();
+    }
+
+    function declineIncenseInCombat() {
+      const c = state.combat;
+      if (!c || !c.pendingIncenseSpirit) return;
+      const { rawDmg } = c.pendingIncenseSpirit;
+      c.pendingIncenseSpirit = null;
+      finalizeCounterDamage(rawDmg, true);
+    }
+
+    function finalizeCounterDamage(rawDmg, isSpiritAtk) {
+      const c = state.combat;
+      let finalDmg;
+      if (isSpiritAtk) {
+        finalDmg = Math.max(1, rawDmg - getSpiritWard());
+        c.log.unshift(`Round ${c.round}: Counterattack deals ${finalDmg} Spirit Damage${getSpiritWard() ? ' (Spirit Ward −1)' : ''}.`);
+      } else {
+        finalDmg = Math.max(1, rawDmg - getArmor());
+        c.log.unshift(`Round ${c.round}: Missed! Enemy strikes back for ${finalDmg} Damage${getArmor() ? ' (Armor −' + getArmor() + ')' : ''}.`);
+      }
+      state.hp = Math.max(0, state.hp - finalDmg);
+      advanceCombatRoundOrEnd();
+    }
+
+    function applyOnHitEffects(target) {
+      const c = state.combat;
+      if (c.isButcherOkami && !c.screamSilenced) {
+        state.hp = Math.max(0, state.hp - 1);
+        c.log.unshift('Scream of the Dead! The trapped spirits lash out for 1 Spirit Damage.');
+      }
+      if (c.isMercyOkami && c.round % 3 === 0 && target.hp > 0) {
+        target.hp = Math.max(0, target.hp - 2);
+        c.log.unshift('Hana’s Assist! Hana flanks the Rot-Wolf for 2 bonus Damage!');
+      }
+    }
+
+    function useSpiritTalismanInCombat() {
+      const c = state.combat;
+      if (!c || state.consumables.talisman <= 0 || c.voidGazePending || c.pendingReroll || c.pendingFanNegate || c.pendingIncenseSpirit) return;
+      ensureValidTarget();
+      const target = c.enemies[c.targetIdx];
+      state.consumables.talisman -= 1;
+      target.hp = Math.max(0, target.hp - 4);
+      c.lastRoll = { auto: true, text: 'Spirit Talisman — 4 Auto Spirit Damage!' };
+      c.log.unshift(`Round ${c.round}: Spirit Talisman flares! Deals 4 automatic Spirit Damage to ${target.name} (ignores Armor/Incorporeal/Flight)!`);
+      if (c.isMercyOkami && c.round % 3 === 0 && target.hp > 0) {
+        target.hp = Math.max(0, target.hp - 2);
+        c.log.unshift('Hana’s Assist! Hana deals 2 bonus Damage!');
+      }
+      advanceCombatRoundOrEnd();
+    }
+
+    function silenceButcherWithLantern(memId) {
+      const c = state.combat;
+      if (!c || !c.isButcherOkami || c.screamSilenced) return;
+      if (!burnSpecificMemory(memId)) return;
+      c.screamSilenced = true;
+      c.enemies[0].hp = Math.max(0, c.enemies[0].hp - 4);
+      c.log.unshift('Lantern of the Unseen! Sapphire fire purifies the dead — deals 4 Spirit Damage and permanently silences Scream of the Dead!');
+      advanceCombatRoundOrEnd();
+    }
+
+    function handleVoidGazeSacrifice(type, key) {
+      const c = state.combat;
+      if (!c || !c.voidGazePending) return;
+      if (type === 'damage') {
+        const dmg = Math.max(1, 2 - getSpiritWard());
+        state.hp = Math.max(0, state.hp - dmg);
+        c.log.unshift(`Void Gaze: You endure the unmaking and take ${dmg} Spirit Damage.`);
+      } else if (type === 'consumable') {
+        state.consumables[key] = Math.max(0, state.consumables[key] - 1);
+        c.log.unshift(`Void Gaze: Erased 1 ${key} from your Backpack.`);
+      } else if (type === 'weapon') {
+        state.weapon = { id: 'rusted', name: 'Rusted Daisho (Fallback)', dmg: 2, speedBonus: 0, sanctified: false };
+        c.log.unshift('Void Gaze: Your upgraded weapon shatters into dark ink (reverted to 2 Damage).');
+      } else if (type === 'body') {
+        state.body = { id: 'robes', name: 'Tattered Robes', armor: 0, spiritWard: 0 };
+        c.log.unshift('Void Gaze: Your Rice-Straw Cloak unravels into nothingness.');
+      } else if (type === 'accessory') {
+        const oldName = state.accessory.name;
+        state.ownedAccessories = state.ownedAccessories.filter(a => a.id !== state.accessory.id);
+        state.accessory = null;
+        c.log.unshift(`Void Gaze: ${oldName} vanishes from existence.`);
+      } else if (type === 'keyword') {
+        removeKeyword(key);
+        c.log.unshift(`Void Gaze: Erased [${key}] from your story.`);
+      }
+      c.voidGazePending = false;
+      renderSheet();
+      if (state.hp <= 0) {
+        state.combat = null;
+        goToSection('DEATH');
+        return;
+      }
+      renderInteractiveZone();
+      saveGame();
+    }
+
+    function advanceCombatRoundOrEnd() {
+      const c = state.combat;
+      renderSheet();
+
+      // Check player death
+      if (state.hp <= 0) {
+        if (c.isTanuki) {
+          // Non-lethal Tanuki defeat!
+          state.combat = null;
+          state.hp = 10;
+          let lostMsg = 'The Tanuki giggles and taps your forehead. You wake at the Mist Maze with 10 Health.';
+          if (state.consumables.poultice > 0) { state.consumables.poultice--; lostMsg += ' Lost 1 Healing Poultice.'; }
+          else if (state.consumables.whetstone > 0) { state.consumables.whetstone--; lostMsg += ' Lost 1 Whetstone use.'; }
+          else if (state.consumables.incense > 0) { state.consumables.incense--; lostMsg += ' Lost 1 Incense Ward.'; }
+          else if (state.consumables.talisman > 0) { state.consumables.talisman--; lostMsg += ' Lost 1 Spirit Talisman.'; }
+          else if (state.gold > 0) { const loss = Math.min(15, state.gold); state.gold -= loss; lostMsg += ` Lost ${loss} Gold.`; }
+          pushBanner(lostMsg);
+          goToSection('FOR_03_MAZE');
+          return;
+        }
+        state.combat = null;
+        goToSection(c.loseSection);
+        return;
+      }
+
+      // Check Yumi Phase 1 restraint victory (HP <= 6)
+      if (c.isYumi && c.enemies[0].hp <= c.yumiStopHp) {
+        const nextSec = c.winSection;
+        state.combat = null;
+        pushBanner('The black chains snap! Yumi drops safely into the ink as the Void tears free!');
+        goToSection(nextSec);
+        return;
+      }
+
+      // Check Sojobo Mid-Fight Illusion Split (first time <= 8 HP and > 0)
+      if (c.isSojobo && !state.flags.sojoboIllusionDone && c.enemies[0].hp > 0 && c.enemies[0].hp <= 8) {
+        state.flags.sojoboIllusionDone = true;
+        c.round += 1;
+        state.pausedSojoboCombat = JSON.parse(JSON.stringify(c));
+        state.combat = null;
+        goToSection('FOR_11_ILLUSION');
+        return;
+      }
+
+      // Check all current enemies defeated
+      if (getLivingEnemies().length === 0) {
+        // Check Gauntlet waves
+        if (c.waves && c.waveIdx + 1 < c.waves.length) {
+          c.waveIdx += 1;
+          const nextWave = c.waves[c.waveIdx];
+          c.enemies = [{ ...nextWave }];
+          c.targetIdx = 0;
+          c.round += 1;
+          c.log.unshift(`Wave cleared! Next foe steps forward: ${nextWave.name}!`);
+          renderInteractiveZone();
+          saveGame();
+          return;
+        }
+        const nextSec = c.winSection;
+        const wasTanuki = c.isTanuki;
+        state.combat = null;
+        if (wasTanuki) {
+          addQuestItem('Stolen Leaf');
+          pushBanner('Victory! The Tanuki drops a crumpled [Stolen Leaf] and vanishes in sour smoke.');
+        } else {
+          pushBanner(`Victory! Defeated ${c.title}.`);
+        }
+        goToSection(nextSec);
+        return;
+      }
+
+      // Advance to next round
+      c.round += 1;
+      ensureValidTarget();
+
+      // Trigger Void Gaze at start of even rounds
+      if (c.isVoidOni && c.round % 2 === 0) {
+        c.voidGazePending = true;
+        c.log.unshift(`Round ${c.round} — VOID GAZE! The Oni’s purple eye splits open!`);
+      }
+
+      renderInteractiveZone();
+      saveGame();
+    }
+
+    /* ------------------------------------------------------------
+       6. SKILL TEST ENGINE
+       ------------------------------------------------------------ */
+    function initSkillTest(cfg) {
+      state.skillState = {
+        ...cfg,
+        resolved: false,
+        passed: false,
+        pendingReroll: false,
+        d1: 0, d2: 0, bonus: 0, total: 0
+      };
+      renderInteractiveZone();
+    }
+
+    function executeSkillRoll(useStrawCharm = false) {
+      const sk = state.skillState;
+      if (!sk || sk.resolved) return;
+
+      if (useStrawCharm && state.consumables.strawCharm > 0) {
+        state.consumables.strawCharm -= 1;
+        sk.resolved = true;
+        sk.passed = true;
+        sk.usedCharm = true;
+        renderSheet();
+        finishSkillTest(sk);
+        return;
+      }
+
+      const bonus = sk.stat === 'speed' ? getEffectiveSpeed() : sk.stat === 'brawn' ? getEffectiveBrawn() : getEffectiveSpirit();
+      const d1 = rollDie();
+      const d2 = rollDie();
+      const total = d1 + d2 + bonus;
+      const passed = total >= sk.tn;
+
+      sk.d1 = d1; sk.d2 = d2; sk.bonus = bonus; sk.total = total;
+
+      if (passed) {
+        sk.resolved = true;
+        sk.passed = true;
+        finishSkillTest(sk);
+      } else if (!sk.rerolled && hasQuestItem('Carved Wooden Dog') && !state.flags.dogUsedThisQuest) {
+        sk.pendingReroll = true;
+        renderInteractiveZone();
+      } else {
+        sk.resolved = true;
+        sk.passed = false;
+        finishSkillTest(sk);
+      }
+    }
+
+    function rerollSkillWithDog() {
+      const sk = state.skillState;
+      if (!sk || !sk.pendingReroll) return;
+      state.flags.dogUsedThisQuest = true;
+      sk.pendingReroll = false;
+      sk.rerolled = true;
+      renderSheet();
+      executeSkillRoll(false);
+    }
+
+    function acceptSkillFail() {
+      const sk = state.skillState;
+      if (!sk) return;
+      sk.pendingReroll = false;
+      sk.resolved = true;
+      sk.passed = false;
+      finishSkillTest(sk);
+    }
+
+    function finishSkillTest(sk) {
+      if (sk.onResolve) sk.onResolve(sk.passed);
+      renderSheet();
+      renderInteractiveZone();
+      saveGame();
+    }
+
+    /* ------------------------------------------------------------
+       7. CHARCOAL & SUMI-E ILLUSTRATION LIBRARY (19 Custom Plates)
        ------------------------------------------------------------ */
     let illustrationsEnabled = true;
 
-    /**
-     * Wraps scene layers inside a consistent 800x310 charcoal-on-washi canvas
-     * with paper grain overlay, smudged backdrop, and vignette framing.
-     */
     function buildCharcoalSvg(innerMarkup, bgId = 'washi-bg') {
       return `
         <svg class="charcoal-svg" viewBox="0 0 800 310" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Charcoal gamebook illustration">
           <rect width="800" height="310" fill="url(#${bgId})" />
           ${innerMarkup}
-          <!-- Subtle Charcoal Paper Grain Overlay -->
           <rect width="800" height="310" filter="url(#paper-grain)" opacity="0.9" pointer-events="none" />
-          <!-- Hand-drawn Charcoal Border Frame -->
           <rect x="8" y="8" width="784" height="294" fill="none" stroke="#d6d3d1" stroke-opacity="0.16" stroke-width="1.2" filter="url(#charcoal-rough)" />
         </svg>
       `;
@@ -174,62 +1278,45 @@
 
     const CHARCOAL_ART = {
       title_ronin: () => buildCharcoalSvg(`
-        <!-- Misty Moon & Mountain Peaks -->
         <circle cx="565" cy="86" r="56" fill="#e7e5e4" opacity="0.16" filter="url(#charcoal-smudge)" />
         <circle cx="565" cy="86" r="34" fill="#f5f5f4" opacity="0.22" filter="url(#charcoal-rough)" />
         <path d="M0 245 L140 132 L255 198 L410 88 L560 175 L690 112 L800 185 L800 310 L0 310 Z" fill="#121110" opacity="0.72" filter="url(#charcoal-rough)" />
         <path d="M0 275 Q220 220 430 248 T800 228 L800 310 L0 310 Z" fill="#09090b" filter="url(#charcoal-heavy)" />
-        <!-- Drifting Charcoal Mist -->
         <ellipse cx="420" cy="222" rx="340" ry="26" fill="#d6d3d1" opacity="0.14" filter="url(#charcoal-smudge)" />
-        <!-- Lone Ronin Silhouette on Ridge -->
         <g filter="url(#charcoal-rough)">
-          <!-- Wide Straw Kasa Hat -->
           <path d="M235 142 Q285 108 335 142 Q285 152 235 142 Z" fill="#09090b" stroke="#a8a29e" stroke-width="1" stroke-opacity="0.35" />
-          <!-- Tattered Cloak & Body -->
           <path d="M266 146 L246 254 L318 258 L302 148 Z" fill="#09090b" />
           <path d="M250 175 Q214 196 196 232 L248 228 Z" fill="#141312" opacity="0.9" />
-          <!-- Sheathed Katana -->
           <line x1="230" y1="215" x2="364" y2="178" stroke="#09090b" stroke-width="4.5" stroke-linecap="round" />
           <line x1="232" y1="214" x2="362" y2="178" stroke="#d6d3d1" stroke-width="0.9" stroke-opacity="0.4" />
-          <!-- Extended Arm Holding Lantern of the Unseen -->
           <path d="M300 162 L352 164 L356 172 L300 176 Z" fill="#09090b" />
           <line x1="355" y1="170" x2="355" y2="188" stroke="#a8a29e" stroke-width="1.4" />
           <rect x="346" y="188" width="18" height="26" rx="3" fill="#0c1926" stroke="#7dd3fc" stroke-width="1.3" />
         </g>
-        <!-- Sapphire Lantern Glow -->
         <circle cx="355" cy="201" r="32" fill="#38bdf8" opacity="0.22" filter="url(#charcoal-smudge)" />
         <circle cx="355" cy="201" r="6" fill="#7dd3fc" filter="url(#spot-glow)" />
-        <!-- Charcoal Rain & Ash Streaks -->
         <rect width="800" height="310" fill="url(#charcoal-rain)" />
       `),
 
       kagawa_gaki: () => buildCharcoalSvg(`
-        <!-- Smoldering Smoke Plumes -->
         <path d="M110 260 Q90 170 155 100 Q190 55 140 10" fill="none" stroke="#09090b" stroke-width="44" opacity="0.45" filter="url(#charcoal-smudge)" />
         <path d="M650 265 Q690 160 620 80" fill="none" stroke="#09090b" stroke-width="52" opacity="0.42" filter="url(#charcoal-smudge)" />
         <ellipse cx="410" cy="140" rx="220" ry="75" fill="#d6d3d1" opacity="0.14" filter="url(#charcoal-smudge)" />
-        <!-- Burned Village Roof Silhouettes -->
         <path d="M0 245 L70 198 L165 210 L215 245 Z M605 248 L675 186 L785 204 L800 248 Z" fill="#0c0b0b" filter="url(#charcoal-rough)" />
-        <!-- Shattered Vermilion Torii Gate -->
         <g filter="url(#charcoal-heavy)">
           <line x1="255" y1="265" x2="292" y2="108" stroke="#141111" stroke-width="16" />
           <line x1="255" y1="265" x2="292" y2="108" stroke="#991b1b" stroke-width="5" stroke-opacity="0.65" />
           <line x1="510" y1="268" x2="486" y2="178" stroke="#141111" stroke-width="16" />
-          <!-- Snapped Top Crossbeam -->
           <path d="M225 112 Q335 128 422 152 L416 172 Q332 146 220 130 Z" fill="#181212" stroke="#dc2626" stroke-width="1.6" stroke-opacity="0.6" />
           <path d="M430 164 L575 245 L562 258 L420 178 Z" fill="#181212" stroke="#dc2626" stroke-width="1.4" stroke-opacity="0.5" />
         </g>
-        <!-- Crouching Gaki Silhouette Digging in Debris -->
         <g filter="url(#charcoal-rough)">
           <path d="M358 232 Q374 185 415 190 Q442 195 450 226 Q426 244 398 242 L364 252 Z" fill="#09090b" />
           <circle cx="436" cy="196" r="14" fill="#09090b" />
-          <!-- Pale Glowing Distended Belly & Eye -->
           <ellipse cx="404" cy="224" rx="18" ry="11" fill="#d9f99d" opacity="0.28" filter="url(#spot-glow)" />
           <circle cx="441" cy="194" r="2.2" fill="#e7e5e4" />
-          <!-- Spindly Clawed Arms -->
           <path d="M432 206 L466 238 L478 248 M422 210 L452 248" stroke="#09090b" stroke-width="4" fill="none" stroke-linecap="round" />
         </g>
-        <!-- Smoldering Embers & Ground -->
         <path d="M0 250 Q400 232 800 254 L800 310 L0 310 Z" fill="#09090b" filter="url(#charcoal-rough)" />
         <circle cx="290" cy="264" r="3" fill="#ef4444" filter="url(#spot-glow)" />
         <circle cx="520" cy="258" r="2.5" fill="#f97316" filter="url(#spot-glow)" />
@@ -238,39 +1325,29 @@
       `),
 
       kagawa_cache: () => buildCharcoalSvg(`
-        <!-- Fallen Charred Timber Framing a Hidden Hollow -->
         <ellipse cx="400" cy="168" rx="185" ry="95" fill="#e7e5e4" opacity="0.16" filter="url(#charcoal-smudge)" />
         <path d="M0 0 L310 0 L195 160 L0 215 Z" fill="#09090b" filter="url(#charcoal-heavy)" />
         <path d="M800 0 L495 0 L610 155 L800 220 Z" fill="#09090b" filter="url(#charcoal-heavy)" />
         <path d="M0 248 L800 248 L800 310 L0 310 Z" fill="#09090b" filter="url(#charcoal-rough)" />
-        <!-- Glowing Warmth Around Carved Wooden Dog -->
         <circle cx="335" cy="212" r="46" fill="#f59e0b" opacity="0.18" filter="url(#charcoal-smudge)" />
         <g filter="url(#charcoal-rough)" stroke="#d6d3d1" stroke-width="1.6" fill="#292524">
-          <!-- Crude Carved Wooden Dog Silhouette -->
           <path d="M306 232 L310 206 L296 196 L306 184 L322 184 L334 196 L360 198 L368 188 L372 204 L366 232 L354 232 L352 216 L326 216 L322 232 Z" />
           <line x1="316" y1="194" x2="320" y2="194" stroke="#f5f5f4" stroke-width="2" />
         </g>
-        <!-- Leather Coin Pouch & Whetstone on Right -->
         <g filter="url(#charcoal-rough)">
           <path d="M446 236 Q436 205 456 188 L478 188 Q498 205 488 236 Z" fill="#1c1917" stroke="#a8a29e" stroke-width="1.4" />
           <path d="M454 188 L448 176 L484 176 L478 188" fill="#1c1917" stroke="#eab308" stroke-width="1.2" />
-          <!-- Scattered Coins -->
           <ellipse cx="426" cy="238" rx="8" ry="3.5" fill="#eab308" opacity="0.7" />
           <ellipse cx="440" cy="244" rx="7" ry="3" fill="#ca8a04" opacity="0.65" />
-          <!-- Rectangular Whetstone -->
           <polygon points="498,236 558,224 574,234 514,246" fill="#44403c" stroke="#d6d3d1" stroke-width="1.2" />
         </g>
-        <!-- Falling Ash Dust -->
         <rect width="800" height="310" fill="url(#hatch-diag)" opacity="0.35" />
       `),
 
       ghost_bridge: () => buildCharcoalSvg(`
-        <!-- Sheer Cliff Wall Right & Abyss Left -->
         <ellipse cx="320" cy="145" rx="220" ry="95" fill="#38bdf8" opacity="0.14" filter="url(#charcoal-smudge)" />
         <path d="M520 0 L800 0 L800 310 L470 310 L515 190 Z" fill="#0b0b0d" filter="url(#charcoal-heavy)" />
-        <!-- Shattered Landslide Boulders Below -->
         <path d="M0 265 L125 225 L235 268 L360 218 L485 265 L485 310 L0 310 Z" fill="#09090b" filter="url(#charcoal-rough)" />
-        <!-- Shimmering Translucent Ghost Staircase -->
         <g filter="url(#spot-glow)" stroke="#7dd3fc" stroke-width="2" fill="#38bdf8" fill-opacity="0.18">
           <polygon points="150,248 250,248 265,234 165,234" />
           <polygon points="195,220 295,220 310,206 210,206" />
@@ -279,7 +1356,6 @@
           <polygon points="330,136 430,136 445,122 345,122" />
           <polygon points="375,108 475,108 490,94 390,94" />
         </g>
-        <!-- Ronin Ascending with Raised Lantern -->
         <g filter="url(#charcoal-rough)">
           <path d="M262 184 L288 122 L310 124 L318 184 Z" fill="#09090b" />
           <path d="M272 118 Q296 102 320 118 Z" fill="#09090b" />
@@ -290,27 +1366,20 @@
       `),
 
       shrine_gate: () => buildCharcoalSvg(`
-        <!-- Misty Pine Backdrop -->
         <ellipse cx="400" cy="150" rx="260" ry="110" fill="#e7e5e4" opacity="0.14" filter="url(#charcoal-smudge)" />
         <path d="M0 310 L45 120 L95 310 M90 310 L140 90 L190 310 M610 310 L665 95 L720 310 M705 310 L755 130 L800 310" fill="#0c0c0e" opacity="0.72" filter="url(#charcoal-rough)" />
-        <!-- Weathered Cedar Shrine Gate -->
         <g filter="url(#charcoal-heavy)">
           <path d="M180 78 Q400 44 620 78 L602 104 Q400 76 198 104 Z" fill="#09090b" stroke="#a8a29e" stroke-width="1" stroke-opacity="0.3" />
           <rect x="242" y="92" width="24" height="178" fill="#09090b" />
           <rect x="534" y="92" width="24" height="178" fill="#09090b" />
-          <!-- Hanging White Shide Prayer Strips -->
           <path d="M310 92 L305 110 L315 116 L308 134 M400 84 L395 102 L405 108 L398 126 M490 92 L485 110 L495 116 L488 134" stroke="#e7e5e4" stroke-width="3" fill="none" opacity="0.65" />
         </g>
-        <!-- Warm Sanctuary Glow Beyond Gate -->
         <ellipse cx="400" cy="215" rx="95" ry="62" fill="#f59e0b" opacity="0.18" filter="url(#charcoal-smudge)" />
-        <!-- Blind Groundskeeper Seated on Stone Bench with Bamboo Staff -->
         <g filter="url(#charcoal-rough)">
           <rect x="315" y="236" width="170" height="16" fill="#1c1917" stroke="#78716c" stroke-width="1" />
           <path d="M372 238 L384 182 L416 182 L428 238 Z" fill="#09090b" />
           <circle cx="400" cy="168" r="13" fill="#09090b" />
-          <!-- White Cloth Blindfold -->
           <rect x="388" y="163" width="24" height="5" fill="#f5f5f4" opacity="0.88" />
-          <!-- Long Bamboo Staff Across Knees -->
           <line x1="322" y1="218" x2="482" y2="206" stroke="#d6d3d1" stroke-width="3.2" stroke-opacity="0.7" />
         </g>
         <path d="M0 264 L800 264 L800 310 L0 310 Z" fill="#09090b" />
@@ -318,23 +1387,17 @@
       `),
 
       shrine_hearth: () => buildCharcoalSvg(`
-        <!-- Warm Sunken Hearth Glow -->
         <ellipse cx="400" cy="215" rx="220" ry="110" fill="#f59e0b" opacity="0.22" filter="url(#charcoal-smudge)" />
         <ellipse cx="400" cy="230" rx="80" ry="32" fill="#fb923c" opacity="0.34" filter="url(#spot-glow)" />
-        <!-- Temple Pillars & Hanging Hook -->
         <g filter="url(#charcoal-rough)">
           <rect x="70" y="0" width="38" height="310" fill="#09090b" />
           <rect x="692" y="0" width="38" height="310" fill="#09090b" />
           <rect x="0" y="0" width="800" height="36" fill="#09090b" />
           <line x1="400" y1="32" x2="400" y2="165" stroke="#09090b" stroke-width="4" />
-          <!-- Cast-Iron Kettle -->
           <ellipse cx="400" cy="186" rx="26" ry="20" fill="#09090b" stroke="#a8a29e" stroke-width="1.2" stroke-opacity="0.4" />
           <path d="M380 174 Q400 148 420 174" fill="none" stroke="#09090b" stroke-width="3.5" />
-          <!-- Rising Tea Steam -->
           <path d="M394 156 Q386 130 402 108 Q414 86 398 62" fill="none" stroke="#e7e5e4" stroke-width="2.5" opacity="0.35" filter="url(#charcoal-smudge)" />
-          <!-- Stone Hearth Pit -->
           <polygon points="290,260 510,260 538,292 262,292" fill="#1c1917" stroke="#78716c" stroke-width="1.5" />
-          <!-- Blind Keeper Seated Left, Two Teacups -->
           <path d="M210 264 L224 188 L266 190 L282 264 Z" fill="#09090b" />
           <circle cx="245" cy="172" r="15" fill="#09090b" />
           <rect x="231" y="166" width="28" height="5.5" fill="#f5f5f4" opacity="0.88" />
@@ -345,48 +1408,35 @@
       `),
 
       ota_scarecrow: () => buildCharcoalSvg(`
-        <!-- Heavy Overcast Sky & Cracked Paddies -->
         <ellipse cx="420" cy="115" rx="280" ry="75" fill="#d6d3d1" opacity="0.16" filter="url(#charcoal-smudge)" />
         <path d="M0 228 Q260 214 520 226 T800 218 L800 310 L0 310 Z" fill="#11100f" filter="url(#charcoal-rough)" />
-        <!-- Cracked Earth Lines -->
         <g stroke="#a8a29e" stroke-opacity="0.2" stroke-width="1" fill="none" filter="url(#charcoal-rough)">
           <path d="M80 265 L145 250 L190 278 M290 258 L360 272 L410 254 M540 260 L615 278 L680 256" />
         </g>
-        <!-- Withered Rice Stalks -->
         <g stroke="#78716c" stroke-width="1.5" opacity="0.55" filter="url(#charcoal-rough)">
           <path d="M70 255 Q78 215 92 204 M95 262 Q100 222 118 214 M640 256 Q632 212 618 205 M685 264 Q678 220 662 210 M730 258 Q724 218 708 210" fill="none" />
         </g>
-        <!-- Twitching Silk-Clad Scarecrow on Crooked Cross -->
         <g filter="url(#charcoal-heavy)">
           <line x1="400" y1="268" x2="396" y2="76" stroke="#09090b" stroke-width="10" />
           <line x1="292" y1="138" x2="508" y2="124" stroke="#09090b" stroke-width="8" />
-          <!-- Slashed Indigo Silk Robes -->
           <path d="M330 132 L470 124 L448 212 L418 202 L404 236 L380 208 L352 224 Z" fill="#0f172a" stroke="#94a3b8" stroke-width="1" stroke-opacity="0.35" />
-          <!-- Wet Burlap Head -->
           <ellipse cx="396" cy="96" rx="22" ry="25" fill="#1c1917" stroke="#a8a29e" stroke-width="1.3" stroke-opacity="0.5" />
-          <!-- Rusted Sickle Emerging from Sleeve -->
           <path d="M478 134 Q518 158 492 198" fill="none" stroke="#e7e5e4" stroke-width="4" stroke-linecap="round" />
-          <!-- Golden Rice Crest Glint on Chest -->
           <path d="M396 154 L390 170 M396 152 L396 172 M396 154 L402 170" stroke="#eab308" stroke-width="1.6" filter="url(#spot-glow)" />
         </g>
       `),
 
       ota_village: () => buildCharcoalSvg(`
-        <!-- Starving Village Eaves & Padlocked Granary -->
         <ellipse cx="400" cy="110" rx="290" ry="70" fill="#d6d3d1" opacity="0.14" filter="url(#charcoal-smudge)" />
         <g filter="url(#charcoal-rough)">
-          <!-- Left Sagging Peasant Huts -->
           <polygon points="0,248 25,172 195,186 215,248" fill="#121110" />
           <path d="M12 176 L112 132 L212 186 Z" fill="#09090b" />
-          <!-- Right Sturdy Cedar Manor & Granary -->
           <rect x="465" y="138" width="270" height="114" fill="#141210" stroke="#78716c" stroke-width="1.2" />
           <path d="M435 144 Q600 84 765 144 Z" fill="#09090b" />
-          <!-- Heavy Iron Chains & Brass Padlock on Granary Door -->
           <rect x="556" y="168" width="88" height="84" fill="#09090b" stroke="#a8a29e" stroke-width="1.2" />
           <line x1="556" y1="196" x2="644" y2="224" stroke="#78716c" stroke-width="3.5" stroke-dasharray="6 3" />
           <line x1="644" y1="196" x2="556" y2="224" stroke="#78716c" stroke-width="3.5" stroke-dasharray="6 3" />
           <rect x="591" y="202" width="18" height="18" rx="3" fill="#eab308" filter="url(#spot-glow)" />
-          <!-- Hanging Silk Banners with Three Golden Stalks -->
           <rect x="488" y="150" width="26" height="68" fill="#1c1917" stroke="#eab308" stroke-width="1" />
           <path d="M501 170 L495 196 M501 168 L501 198 M501 170 L507 196" stroke="#eab308" stroke-width="1.4" />
           <rect x="686" y="150" width="26" height="68" fill="#1c1917" stroke="#eab308" stroke-width="1" />
@@ -396,18 +1446,14 @@
       `),
 
       blackwood_bog: () => buildCharcoalSvg(`
-        <!-- Sickly Swamp Mist -->
         <ellipse cx="400" cy="175" rx="330" ry="70" fill="#a8a29e" opacity="0.15" filter="url(#charcoal-smudge)" />
-        <!-- Gnarled Cypress Trunks & Hanging Moss -->
         <g filter="url(#charcoal-heavy)" fill="#09090b">
           <path d="M40 0 L82 0 L108 258 L14 258 Z" />
           <path d="M210 0 L242 0 L262 248 L192 248 Z" opacity="0.72" />
           <path d="M555 0 L588 0 L612 248 L536 248 Z" opacity="0.76" />
           <path d="M695 0 L748 0 L784 265 L665 265 Z" />
-          <!-- Drooping Cypress Boughs -->
           <path d="M75 68 Q215 112 315 88 M710 56 Q565 104 455 80" stroke="#09090b" stroke-width="14" fill="none" />
         </g>
-        <!-- Still Ink-Black Bog Water & Ripples -->
         <rect x="0" y="236" width="800" height="74" fill="#08090a" />
         <g stroke="#d6d3d1" stroke-opacity="0.22" stroke-width="1.2" fill="none" filter="url(#charcoal-rough)">
           <ellipse cx="395" cy="264" rx="110" ry="8" />
@@ -415,30 +1461,23 @@
           <line x1="120" y1="280" x2="270" y2="280" />
           <line x1="510" y1="274" x2="660" y2="274" />
         </g>
-        <!-- Faint Distant Refugee Campfire Glow -->
         <circle cx="400" cy="214" r="24" fill="#f97316" opacity="0.26" filter="url(#spot-glow)" />
         <circle cx="400" cy="218" r="4" fill="#fdba74" />
       `),
 
       hana_camp: () => buildCharcoalSvg(`
-        <!-- Smoky Campfire Light Behind Fierce Silhouette -->
         <ellipse cx="400" cy="185" rx="220" ry="90" fill="#ea580c" opacity="0.18" filter="url(#charcoal-smudge)" />
-        <!-- Ragged Refugee Lean-Tos -->
         <g filter="url(#charcoal-rough)" fill="#121110">
           <polygon points="35,256 145,168 250,256" />
           <polygon points="560,256 668,162 775,256" />
-          <!-- Hanging Iron Rice Pot -->
           <line x1="255" y1="256" x2="295" y2="178" stroke="#09090b" stroke-width="4" />
           <line x1="335" y1="256" x2="295" y2="178" stroke="#09090b" stroke-width="4" />
           <ellipse cx="295" cy="222" rx="22" ry="15" fill="#09090b" />
         </g>
-        <!-- Hana Standing Defiant with Twin Curved Blades -->
         <g filter="url(#charcoal-rough)">
           <path d="M382 260 L392 162 L428 162 L442 260 Z" fill="#09090b" />
           <circle cx="410" cy="144" r="14" fill="#09090b" />
-          <!-- Flowing Tied Hair -->
           <path d="M422 140 Q452 136 462 160" stroke="#09090b" stroke-width="7" fill="none" stroke-linecap="round" />
-          <!-- Twin Crossed Curved Wakizashi Blades -->
           <path d="M386 194 Q324 176 292 128" fill="none" stroke="#e7e5e4" stroke-width="3.2" stroke-linecap="round" filter="url(#spot-glow)" />
           <path d="M432 192 Q496 174 526 124" fill="none" stroke="#e7e5e4" stroke-width="3.2" stroke-linecap="round" filter="url(#spot-glow)" />
         </g>
@@ -446,23 +1485,15 @@
       `),
 
       okami_boss: () => buildCharcoalSvg(`
-        <!-- Bruised Violet Storm Sky -->
         <ellipse cx="420" cy="128" rx="300" ry="95" fill="#7e22ce" opacity="0.2" filter="url(#charcoal-smudge)" />
-        <!-- Towering Okami of Famine Silhouette -->
         <g filter="url(#charcoal-heavy)">
-          <!-- Massive Hunched Mud-and-Straw Wolf Body -->
           <path d="M165 268 Q210 135 345 112 Q455 96 540 138 L615 118 L592 166 L645 192 L565 204 L535 268 Z" fill="#09090b" />
-          <!-- Jagged Back Bristles & Dead Rice Stalks -->
           <path d="M245 148 L225 104 M295 124 L282 76 M355 112 L352 62 M415 112 L428 68 M475 122 L500 84" stroke="#1c1917" stroke-width="6" stroke-linecap="round" />
-          <!-- Exposed Bleached Timber Ribs -->
           <path d="M350 175 Q372 204 358 232 M386 168 Q408 202 394 234 M422 165 Q444 198 430 232" stroke="#d6d3d1" stroke-width="4.5" fill="none" stroke-opacity="0.72" stroke-linecap="round" />
-          <!-- Snapping Jaws -->
           <path d="M552 172 L624 192 L562 202 Z" fill="#1c1917" />
         </g>
-        <!-- Burning Red Ember Eyes -->
         <circle cx="556" cy="148" r="5.5" fill="#ef4444" filter="url(#spot-glow)" />
         <circle cx="578" cy="152" r="4" fill="#ef4444" filter="url(#spot-glow)" />
-        <!-- Small Lone Ronin Facing the Colossus -->
         <g filter="url(#charcoal-rough)">
           <path d="M126 266 L132 222 L148 222 L154 266 Z" fill="#09090b" />
           <line x1="146" y1="234" x2="184" y2="212" stroke="#e7e5e4" stroke-width="2.2" />
@@ -471,38 +1502,30 @@
       `),
 
       cleansing_rain: () => buildCharcoalSvg(`
-        <!-- Breaking Clouds & Silver Cleansing Rain -->
         <ellipse cx="400" cy="110" rx="270" ry="85" fill="#e7e5e4" opacity="0.22" filter="url(#charcoal-smudge)" />
         <path d="M0 242 Q200 216 400 234 T800 220 L800 310 L0 310 Z" fill="#141413" filter="url(#charcoal-rough)" />
-        <!-- Golden Rice-Straw Cloak Glow -->
         <ellipse cx="400" cy="228" rx="90" ry="38" fill="#eab308" opacity="0.24" filter="url(#charcoal-smudge)" />
         <path d="M352 246 Q400 202 448 246 Q400 258 352 246 Z" fill="#a16207" stroke="#fde047" stroke-width="1.5" filter="url(#charcoal-rough)" />
-        <!-- Silver Rain Sheets -->
-        <rect width="800" height="310" fill="url(#charcoal-rain)" opacity="1.5" />
+        <rect width="800" height="310" fill="url(#charcoal-rain)" />
       `),
 
       bamboo_forest: () => buildCharcoalSvg(`
-        <!-- Dense Mist-Wrapped Bamboo Sea -->
         <ellipse cx="400" cy="160" rx="340" ry="95" fill="#e7e5e4" opacity="0.2" filter="url(#charcoal-smudge)" />
         <g filter="url(#charcoal-rough)">
-          <!-- Background Stalks -->
           <g stroke="#292524" stroke-width="9" opacity="0.65">
             <line x1="140" y1="0" x2="128" y2="310" />
             <line x1="255" y1="0" x2="265" y2="310" />
             <line x1="530" y1="0" x2="518" y2="310" />
             <line x1="655" y1="0" x2="668" y2="310" />
           </g>
-          <!-- Foreground Charcoal Bamboo Stalks with Nodes -->
           <g stroke="#09090b" stroke-width="18">
             <line x1="64" y1="0" x2="54" y2="310" />
             <line x1="196" y1="0" x2="188" y2="310" />
             <line x1="604" y1="0" x2="616" y2="310" />
             <line x1="736" y1="0" x2="748" y2="310" />
           </g>
-          <!-- Crisp Bamboo Leaf Clusters -->
           <path d="M192 92 L245 72 M192 96 L252 104 M610 120 L552 98 M610 126 L546 132" stroke="#09090b" stroke-width="4" stroke-linecap="round" />
         </g>
-        <!-- Tiny Pale Kodama Spirits Peeking Through Mist -->
         <g filter="url(#spot-glow)">
           <circle cx="352" cy="230" r="10" fill="#e7e5e4" opacity="0.88" />
           <path d="M346 240 L344 264 L360 264 L358 240 Z" fill="#e7e5e4" opacity="0.75" />
@@ -517,32 +1540,24 @@
       `),
 
       tanuki_camp: () => buildCharcoalSvg(`
-        <!-- Snug Cedar Root Arch & Campfire -->
         <path d="M0 0 L800 0 L800 260 L660 260 Q630 85 400 72 Q170 85 140 260 L0 260 Z" fill="#0c0b0a" filter="url(#charcoal-heavy)" />
         <ellipse cx="400" cy="215" rx="180" ry="75" fill="#f97316" opacity="0.22" filter="url(#charcoal-smudge)" />
-        <!-- Campfire & Roasting Fish -->
         <g filter="url(#spot-glow)">
           <path d="M376 254 Q392 204 404 226 Q414 198 424 254 Z" fill="#fb923c" opacity="0.85" />
           <path d="M388 254 Q400 222 412 254 Z" fill="#fef08a" opacity="0.9" />
         </g>
-        <!-- Jovial Tanuki Silhouette with Wide Straw Hat & Sake Jug -->
         <g filter="url(#charcoal-rough)">
           <ellipse cx="505" cy="222" rx="44" ry="42" fill="#09090b" />
           <circle cx="500" cy="168" r="22" fill="#09090b" />
-          <!-- Battered Straw Pilgrim Hat -->
           <path d="M454 162 Q502 126 552 162 Q502 172 454 162 Z" fill="#1c1917" stroke="#d6d3d1" stroke-width="1.4" stroke-opacity="0.6" />
-          <!-- Glazed Sake Jug -->
           <ellipse cx="452" cy="234" rx="14" ry="18" fill="#292524" stroke="#a8a29e" stroke-width="1.3" />
-          <!-- Silver-Veined Bamboo Leaf Floating Above -->
           <path d="M300 170 Q328 152 356 164 Q326 184 300 170 Z" fill="#4ade80" fill-opacity="0.35" stroke="#bbf7d0" stroke-width="1.3" filter="url(#spot-glow)" />
         </g>
         <path d="M0 256 L800 256 L800 310 L0 310 Z" fill="#09090b" />
       `),
 
       jizo_clearing: () => buildCharcoalSvg(`
-        <!-- Low Milky Mist & Rising Shadow People -->
         <ellipse cx="400" cy="145" rx="280" ry="88" fill="#d6d3d1" opacity="0.16" filter="url(#charcoal-smudge)" />
-        <!-- Towering Shadow Silhouettes with Glowing White Eyes -->
         <g filter="url(#charcoal-smudge)" fill="#09090b" opacity="0.88">
           <path d="M180 255 Q192 140 218 112 Q245 140 252 255 Z" />
           <path d="M548 255 Q560 132 588 106 Q616 136 624 255 Z" />
@@ -553,19 +1568,15 @@
           <circle cx="582" cy="140" r="2.6" />
           <circle cx="594" cy="140" r="2.6" />
         </g>
-        <!-- Central Unlit Stone Lantern -->
         <g filter="url(#charcoal-rough)" fill="#1c1917" stroke="#a8a29e" stroke-width="1.2" stroke-opacity="0.45">
           <rect x="386" y="164" width="28" height="92" />
           <rect x="372" y="128" width="56" height="36" />
           <path d="M352 132 L400 96 L448 132 Z" />
         </g>
-        <!-- Red-Bibbed Stone Jizo Statues in Foreground -->
         <g filter="url(#charcoal-rough)">
-          <!-- Left Jizo -->
           <path d="M108 264 L116 208 Q132 198 148 208 L156 264 Z" fill="#292524" />
           <circle cx="132" cy="192" r="16" fill="#292524" />
           <path d="M118 206 Q132 232 146 206 Z" fill="#dc2626" opacity="0.85" />
-          <!-- Right Jizo -->
           <path d="M644 264 L652 208 Q668 198 684 208 L692 264 Z" fill="#292524" />
           <circle cx="668" cy="192" r="16" fill="#292524" />
           <path d="M654 206 Q668 232 682 206 Z" fill="#dc2626" opacity="0.85" />
@@ -574,45 +1585,33 @@
       `),
 
       sojobo_tengu: () => buildCharcoalSvg(`
-        <!-- Swirling Green Spirit-Wind & Moonlit Mist -->
         <ellipse cx="400" cy="140" rx="280" ry="95" fill="#4ade80" opacity="0.12" filter="url(#charcoal-smudge)" />
         <path d="M120 220 Q280 140 440 190 T720 110" fill="none" stroke="#86efac" stroke-width="2.5" stroke-opacity="0.32" filter="url(#charcoal-smudge)" />
-        <!-- Colossal Cedar Branch -->
         <path d="M0 226 Q240 202 490 236 L800 278 L800 310 L0 310 Z" fill="#0b0a09" filter="url(#charcoal-heavy)" />
-        <!-- Sojobo, King of the Tengu, Spread Black Wings -->
         <g filter="url(#charcoal-heavy)">
-          <!-- Left Wing -->
           <path d="M390 148 Q265 44 152 88 Q215 135 280 164 Q230 154 195 174 Q295 190 388 175 Z" fill="#09090b" />
-          <!-- Right Wing -->
           <path d="M412 148 Q535 44 648 88 Q585 135 520 164 Q570 154 605 174 Q505 190 414 175 Z" fill="#09090b" />
-          <!-- Ascetic Robes & Silhouette -->
           <path d="M372 224 L388 138 L414 138 L430 224 Z" fill="#181212" />
-          <!-- Crimson Tengu Mask & Long Beak Nose -->
           <circle cx="401" cy="118" r="16" fill="#991b1b" />
           <path d="M412 116 L438 122 L412 126 Z" fill="#dc2626" />
-          <!-- Feather War-Fan -->
           <path d="M428 168 L488 134 Q504 166 472 192 Z" fill="#1c1917" stroke="#86efac" stroke-width="1.5" />
         </g>
         <circle cx="405" cy="114" r="2.2" fill="#fef08a" filter="url(#spot-glow)" />
       `),
 
       summit_stairs: () => buildCharcoalSvg(`
-        <!-- Howling Blizzard & Jagged Mountain Spine -->
         <ellipse cx="400" cy="120" rx="310" ry="95" fill="#e7e5e4" opacity="0.22" filter="url(#charcoal-smudge)" />
-        <!-- Colossal Open Stone Gates -->
         <g filter="url(#charcoal-heavy)" fill="#0b0b0d">
           <rect x="112" y="28" width="52" height="282" />
           <rect x="636" y="28" width="52" height="282" />
           <path d="M84 36 Q400 -4 716 36 L694 64 Q400 28 106 64 Z" />
         </g>
-        <!-- Winding Frozen Summit Staircase -->
         <g filter="url(#charcoal-rough)" fill="#1c1917" stroke="#d6d3d1" stroke-opacity="0.32" stroke-width="1.2">
           <polygon points="240,310 560,310 505,255 295,255" />
           <polygon points="295,255 505,255 468,205 332,205" />
           <polygon points="332,205 468,205 442,162 358,162" />
           <polygon points="358,162 442,162 422,126 378,126" />
         </g>
-        <!-- Frozen Bleeding Samurai Statues Lining the Path -->
         <g filter="url(#charcoal-rough)">
           <path d="M225 270 L236 184 L268 184 L278 270 Z" fill="#141416" />
           <circle cx="252" cy="168" r="13" fill="#141416" />
@@ -621,56 +1620,43 @@
           <circle cx="549" cy="168" r="13" fill="#141416" />
           <path d="M542 176 L540 224" stroke="#dc2626" stroke-width="3" stroke-linecap="round" opacity="0.82" />
         </g>
-        <!-- Driving Snow Streaks -->
-        <rect width="800" height="310" fill="url(#charcoal-rain)" opacity="1.3" />
+        <rect width="800" height="310" fill="url(#charcoal-rain)" />
       `),
 
       general_akuma: () => buildCharcoalSvg(`
-        <!-- Furious Crimson Aura & Storm Clouds -->
         <ellipse cx="400" cy="145" rx="225" ry="95" fill="#dc2626" opacity="0.18" filter="url(#charcoal-smudge)" />
-        <!-- Towering Armored Warlord General Akuma -->
         <g filter="url(#charcoal-heavy)">
-          <!-- Wide Sode Shoulder Armor & Iron Torso -->
           <path d="M286 276 L312 138 L488 138 L514 276 Z" fill="#09090b" stroke="#57534e" stroke-width="1.3" />
           <path d="M268 148 L322 126 L316 206 L264 196 Z" fill="#141212" />
           <path d="M532 148 L478 126 L484 206 L536 196 Z" fill="#141212" />
-          <!-- Horned Kabuto Helmet & Burning Village Crest -->
           <path d="M362 126 Q400 76 438 126 Z" fill="#09090b" />
           <path d="M366 106 Q326 62 346 42 Q358 76 382 96" fill="#09090b" stroke="#eab308" stroke-width="1.5" />
           <path d="M434 106 Q474 62 454 42 Q442 76 418 96" fill="#09090b" stroke="#eab308" stroke-width="1.5" />
-          <!-- Colossal Blazing Nodachi Greatsword -->
           <path d="M210 250 L585 88" stroke="#09090b" stroke-width="10" stroke-linecap="round" />
           <path d="M212 248 L585 88" stroke="#ef4444" stroke-width="2.5" stroke-opacity="0.85" filter="url(#spot-glow)" />
         </g>
-        <!-- Glowing Crimson Eyes Beneath Demon Mask -->
         <circle cx="388" cy="122" r="3.4" fill="#ef4444" filter="url(#spot-glow)" />
         <circle cx="412" cy="122" r="3.4" fill="#ef4444" filter="url(#spot-glow)" />
         <path d="M0 268 L800 268 L800 310 L0 310 Z" fill="#09090b" />
       `),
 
       keeper_alcove: () => buildCharcoalSvg(`
-        <!-- Quiet Sheltered Alcove & Warm Final Ember -->
         <path d="M0 0 L800 0 L800 310 L650 310 L635 82 Q400 40 165 82 L150 310 L0 310 Z" fill="#0c0b0b" filter="url(#charcoal-heavy)" />
         <ellipse cx="400" cy="212" rx="165" ry="88" fill="#f59e0b" opacity="0.22" filter="url(#charcoal-smudge)" />
-        <!-- Leaning Bamboo Staff & Folded Dry Hemp Robes -->
         <g filter="url(#charcoal-rough)">
           <line x1="348" y1="268" x2="438" y2="96" stroke="#d6d3d1" stroke-width="5.5" stroke-linecap="round" />
           <path d="M352 268 Q396 226 446 268 Z" fill="#1c1917" stroke="#a8a29e" stroke-width="1.2" />
-          <!-- Clean White Blindfold Draped Gently Over Staff -->
           <path d="M402 162 Q430 168 424 196 Q414 182 396 176 Z" fill="#f5f5f4" opacity="0.88" />
         </g>
-        <!-- Subtle Distant Red Sanctum Doors Glow -->
         <rect x="688" y="96" width="84" height="184" fill="#450a0a" opacity="0.55" filter="url(#charcoal-rough)" />
         <path d="M0 268 L800 268 L800 310 L0 310 Z" fill="#09090b" />
       `),
 
       yumi_sanctum: () => buildCharcoalSvg(`
-        <!-- Vaulted Sanctum Pillars & Thrashing Paper Talismans -->
         <ellipse cx="400" cy="148" rx="235" ry="102" fill="#e7e5e4" opacity="0.16" filter="url(#charcoal-smudge)" />
         <g filter="url(#charcoal-rough)">
           <rect x="92" y="0" width="32" height="250" fill="#09090b" />
           <rect x="676" y="0" width="32" height="250" fill="#09090b" />
-          <!-- Fluttering White Paper Talismans -->
           <g fill="#e7e5e4" opacity="0.65">
             <rect x="168" y="48" width="12" height="30" transform="rotate(-18 168 48)" />
             <rect x="234" y="76" width="11" height="28" transform="rotate(14 234 76)" />
@@ -678,37 +1664,28 @@
             <rect x="618" y="88" width="11" height="28" transform="rotate(-12 618 88)" />
           </g>
         </g>
-        <!-- Floating Shrine Maiden Yumi Bound in Living Shadow Coils -->
         <g filter="url(#charcoal-rough)">
           <path d="M380 210 Q400 132 420 210 Q400 226 380 210 Z" fill="#e7e5e4" opacity="0.85" />
           <path d="M388 188 L374 226 L426 226 L412 188 Z" fill="#991b1b" opacity="0.82" />
           <circle cx="400" cy="118" r="14" fill="#e7e5e4" opacity="0.9" />
-          <!-- Pitch Black Eyes & Streaming Hair -->
           <circle cx="395" cy="117" r="2.2" fill="#09090b" />
           <circle cx="405" cy="117" r="2.2" fill="#09090b" />
           <path d="M386 112 Q364 82 372 56 M414 112 Q436 82 428 56" stroke="#09090b" stroke-width="5" fill="none" />
-          <!-- Writhing Shadow Chains -->
           <path d="M220 248 Q320 190 400 162 Q480 134 585 78" stroke="#09090b" stroke-width="8" fill="none" filter="url(#charcoal-heavy)" />
           <path d="M225 84 Q320 136 400 176 Q485 212 580 248" stroke="#09090b" stroke-width="7" fill="none" filter="url(#charcoal-heavy)" />
         </g>
-        <!-- Flooded Ink-Black Mirror Floor -->
         <rect x="0" y="246" width="800" height="64" fill="#050507" />
         <ellipse cx="400" cy="272" rx="140" ry="9" fill="none" stroke="#a8a29e" stroke-opacity="0.28" stroke-width="1.2" />
       `),
 
       void_oni: () => buildCharcoalSvg(`
-        <!-- Negative Space Rift & Violet Void Glow -->
         <ellipse cx="400" cy="138" rx="260" ry="110" fill="#9333ea" opacity="0.22" filter="url(#charcoal-smudge)" />
-        <!-- Colossal Faceless Antlered Oni of Void -->
         <g filter="url(#charcoal-heavy)">
           <path d="M242 268 Q265 110 400 72 Q535 110 558 268 Z" fill="#050507" />
-          <!-- Jagged Night Antlers -->
           <path d="M342 98 L280 22 L318 60 L256 48 M458 98 L520 22 L482 60 L544 48" stroke="#050507" stroke-width="11" fill="none" stroke-linecap="round" />
           <path d="M342 98 L280 22 M458 98 L520 22" stroke="#c084fc" stroke-width="1.5" stroke-opacity="0.55" fill="none" />
-          <!-- Reaching Void Claws -->
           <path d="M275 186 Q205 206 168 242 M525 186 Q595 206 632 242" stroke="#050507" stroke-width="14" fill="none" stroke-linecap="round" />
         </g>
-        <!-- Blinding Purple Rift Eye on Brow (Void Gaze) -->
         <g filter="url(#spot-glow)">
           <path d="M352 132 Q400 104 448 132 Q400 160 352 132 Z" fill="#a855f7" opacity="0.88" />
           <ellipse cx="400" cy="132" rx="10" ry="20" fill="#faf5ff" />
@@ -718,12 +1695,9 @@
       `),
 
       dawn_kagawa: () => buildCharcoalSvg(`
-        <!-- Golden Dawn Spear Splitting Storm Clouds -->
         <circle cx="400" cy="195" r="95" fill="#fbbf24" opacity="0.34" filter="url(#charcoal-smudge)" />
         <circle cx="400" cy="195" r="46" fill="#fef3c7" opacity="0.65" filter="url(#spot-glow)" />
-        <!-- Valley Mountain Ridges -->
         <path d="M0 245 L185 162 L325 224 L485 218 L630 156 L800 236 L800 310 L0 310 Z" fill="#141210" filter="url(#charcoal-rough)" />
-        <!-- Swirling Black Butterflies Turning to White Light Motes -->
         <g filter="url(#charcoal-rough)">
           <path d="M265 152 Q252 138 262 134 Q272 142 265 152 Q278 138 286 144 Q276 154 265 152 Z" fill="#09090b" />
           <path d="M325 112 Q314 100 322 96 Q330 104 325 112 Q336 100 344 106 Q334 114 325 112 Z" fill="#1c1917" />
@@ -733,7 +1707,6 @@
           <circle cx="372" cy="72" r="2.5" fill="#fef9c3" filter="url(#spot-glow)" />
           <circle cx="458" cy="142" r="2.5" fill="#fef9c3" filter="url(#spot-glow)" />
         </g>
-        <!-- Two Figures Standing Hand in Hand Watching the Dawn -->
         <g filter="url(#charcoal-rough)" fill="#09090b">
           <path d="M368 280 L374 226 L392 226 L396 280 Z" />
           <circle cx="383" cy="215" r="8.5" />
@@ -744,7 +1717,6 @@
       `, 'dawn-bg'),
 
       ghost_ridge: () => buildCharcoalSvg(`
-        <!-- Heroic Sacrifice: Silhouette Watching Over Warm Rain -->
         <ellipse cx="400" cy="130" rx="280" ry="95" fill="#7dd3fc" opacity="0.16" filter="url(#charcoal-smudge)" />
         <path d="M0 260 L240 168 L475 240 L670 185 L800 245 L800 310 L0 310 Z" fill="#0b0b0d" filter="url(#charcoal-heavy)" />
         <g filter="url(#charcoal-smudge)" opacity="0.72">
@@ -755,11 +1727,9 @@
       `),
 
       hollow_snow: () => buildCharcoalSvg(`
-        <!-- Endless White-Out Snow & Lone Footprints Vanishing -->
         <rect width="800" height="310" fill="#292524" opacity="0.4" />
         <ellipse cx="400" cy="155" rx="360" ry="120" fill="#f5f5f4" opacity="0.28" filter="url(#charcoal-smudge)" />
         <path d="M0 218 Q400 186 800 224 L800 310 L0 310 Z" fill="#d6d3d1" opacity="0.24" filter="url(#charcoal-rough)" />
-        <!-- Fading Distant Ronin Silhouette Walking Away -->
         <g filter="url(#charcoal-smudge)" opacity="0.6">
           <path d="M388 216 L394 170 L408 170 L414 216 Z" fill="#09090b" />
           <circle cx="401" cy="161" r="7" fill="#09090b" />
@@ -768,21 +1738,17 @@
       `),
 
       death_blade: () => buildCharcoalSvg(`
-        <!-- Fallen Katana Driven into Ash Beneath Bruised Sky -->
         <ellipse cx="400" cy="150" rx="220" ry="85" fill="#991b1b" opacity="0.18" filter="url(#charcoal-smudge)" />
         <path d="M0 248 Q400 226 800 254 L800 310 L0 310 Z" fill="#09090b" filter="url(#charcoal-rough)" />
         <g filter="url(#charcoal-rough)">
-          <!-- Tilted Broken Katana -->
           <line x1="382" y1="252" x2="424" y2="96" stroke="#d6d3d1" stroke-width="5" stroke-linecap="round" />
           <line x1="406" y1="128" x2="438" y2="136" stroke="#09090b" stroke-width="6" stroke-linecap="round" />
-          <!-- Fallen Straw Hat Beside Blade -->
           <path d="M292 252 Q342 214 392 252 Z" fill="#1c1917" stroke="#78716c" stroke-width="1.2" />
         </g>
         <rect width="800" height="310" fill="url(#charcoal-rain)" />
       `)
     };
 
-    // Maps every passage ID to its matching charcoal illustration and caption
     const SECTION_ART = {
       PRO_01_RUINS: { art: 'kagawa_gaki', cap: 'The Shattered Torii of Kagawa' },
       PRO_02_GAKI_AMBUSH: { art: 'kagawa_gaki', cap: 'Iaijutsu in the Rain' },
@@ -844,7 +1810,6 @@
       FOR_05A_TANUKI_GOLD: { art: 'tanuki_camp', cap: 'The Silver-Veined Leaf' },
       FOR_05B_TANUKI_MEMORY: { art: 'tanuki_camp', cap: 'A Taste of the Past' },
       FOR_06_TANUKI_FIGHT: { art: 'tanuki_camp', cap: 'Mirror Duel in the Smoke' },
-      FOR_06A_STOLEN_LEAF: { art: 'tanuki_camp', cap: 'The Stolen Leaf' },
       FOR_07_JIZO_CLEARING: { art: 'jizo_clearing', cap: 'The Clearing of Red-Bibbed Jizo' },
       FOR_07A_SHADOW_FIGHT: { art: 'jizo_clearing', cap: 'The Shadow Horde' },
       FOR_07B_SHADOW_LANTERN: { art: 'jizo_clearing', cap: 'Sapphire Fire in the Grove' },
@@ -908,26 +1873,1299 @@
     }
 
     /* ------------------------------------------------------------
-       10. NAVIGATION & RENDERING CONTROLLER
+       8. COMPLETE 85-PASSAGE STORY DATA
        ------------------------------------------------------------ */
-// ... existing code ...
-      renderEventBanner();
-      renderPassageIllustration(state.section);
+    const SECTIONS = {
+      /* ======================== PROLOGUE ======================== */
+      PRO_01_RUINS: {
+        quest: 'Prologue', title: 'The Ashes of Kagawa',
+        prose: () => `
+          <p>They say the dead do not linger in the Valley of Ash. They say the mountain wind is a cleansing thing, fierce enough to strip flesh from bone and carry the soul straight to the Pure Land, leaving nothing behind but clean white silence.</p>
+          <p>They are wrong.</p>
+          <p>You stand at the ragged lip of Kagawa, looking down into the smoking crater of what was once a thriving mountain village. Three days have passed since the warlord’s banners vanished over the ridge, yet the fires refuse to die. Heavy, freezing rain hisses against dying embers, raising pale curtains of steam that drift through the ruins like restless ghosts.</p>
+          <p>In the center of the square, the massive vermilion Torii gate lies shattered across the mud. Crouching atop the wreckage is a <strong>Gaki</strong>—a Hungry Ghost. Its drowned-grey skin stretches over knotted limbs, its belly glowing with a sickly pale void. It claws frantically beneath the charred beams, weeping a low, wet rattle of bottomless misery. It has not caught your scent yet.</p>
+          <p>Your fingers rest on the hilt of your katana. Your Karma stands at Neutral. How you answer this first creature will etch the first groove into your soul.</p>
+        `,
+        choices: () => [
+          { label: '[Path of Steel] Ambush the creature from behind', sub: 'Strike cleanly from stealth (Advantage; Karma −1).', to: 'PRO_02_GAKI_AMBUSH' },
+          { label: '[Path of Spirit] Hold your hand and observe it', sub: 'Watch what it is searching for—you may learn a truth steel misses.', to: 'PRO_03_GAKI_OBSERVE' },
+          { label: '[Path of Mercy] Step forward and call out to it', sub: 'Challenge the spirit honorably (Harder multi-enemy fight; Karma +1).', to: 'PRO_04_GAKI_HONOR' }
+        ]
+      },
 
-      const proseEl = document.getElementById('passageText');
-// ... existing code ...
-    // Check for existing save on page load & render hero charcoal plate
-    window.addEventListener('DOMContentLoaded', () => {
-      const hero = document.getElementById('titleHeroIllustration');
-      if (hero) {
-        hero.innerHTML = `
-          ${CHARCOAL_ART.title_ronin()}
-          <figcaption class="charcoal-caption px-4 py-2 text-[10px] sm:text-[11px] uppercase text-stone-400 flex items-center justify-between">
-            <span>The Ronin of the Valley of Ash</span>
-            <span class="text-stone-600">Charcoal Plate</span>
-          </figcaption>
-        `;
-      }
-      try {
-        const raw = localStorage.getItem(SAVE_KEY);
-// ... existing code ...
+      PRO_02_GAKI_AMBUSH: {
+        quest: 'Prologue', title: 'Iaijutsu in the Rain',
+        prose: () => `
+          <p>You do not hesitate. You are a weapon, and weapons do not ask questions of the dead. Sliding through the rain-slick mud, you draw and strike in one fluid breath—<em>iaijutsu</em>—biting deep across the creature’s shoulders before it can turn. It shrieks and whips around with jagged claws slashing through the rain!</p>
+        `,
+        onEnter: () => {
+          runOnceForSection('PRO_02_GAKI_AMBUSH', () => {
+            changeKarma(-1);
+            startCombat({
+              id: 'pro_gaki_ambush', title: 'Gaki Scavenger (Ambush)',
+              enemies: [{ name: 'Gaki Scavenger', def: 6, hp: 6, dmg: 2 }],
+              advantage: true, winSection: 'PRO_05_CACHE',
+              intro: 'Ambush! You start with Advantage — your first strike hits automatically.'
+            });
+          });
+        }
+      },
+
+      PRO_03_GAKI_OBSERVE: {
+        quest: 'Prologue', title: 'A Father’s Grief',
+        prose: () => `
+          <p>You sink into the shadow of a burned wall and watch. The Gaki is not scavenging for meat. Its clawed fingers tug a small, soot-stained toy from beneath a blackened ridgepole and cradle it tight against its hollow chest. Its wail twists horribly into a human name—a father calling out in the smoke long after the fire took his voice.</p>
+          <p>Then the wind shifts. The creature smells warm living blood, drops the toy into the hollow, and leaps shrieking for your throat!</p>
+        `,
+        onEnter: () => {
+          runOnceForSection('PRO_03_GAKI_OBSERVE', () => {
+            addKeyword('PITY');
+            startCombat({
+              id: 'pro_gaki_obs', title: 'Gaki Scavenger',
+              enemies: [{ name: 'Gaki Scavenger', def: 6, hp: 6, dmg: 2 }],
+              winSection: 'PRO_05_CACHE',
+              intro: 'You gained [PITY] — you see the humanity beneath the valley’s monsters.'
+            });
+          });
+        }
+      },
+
+      PRO_04_GAKI_HONOR: {
+        quest: 'Prologue', title: 'The Path of Honor',
+        prose: () => `
+          <p>You step into the open square with your blade still sheathed. “Rest, spirit!” you shout into the storm. “The fire is over—let go of this ash!”</p>
+          <p>For one breathless heartbeat, bewildered recognition softens its drowned eyes. Then hunger swallows the man whole. Its piercing wail rattles your sword-guard and stirs a darting <strong>Malice Wisp</strong> out of the smoldering embers beside it. You chose honor, and the dead answer in force!</p>
+        `,
+        onEnter: () => {
+          runOnceForSection('PRO_04_GAKI_HONOR', () => {
+            changeKarma(1);
+            startCombat({
+              id: 'pro_gaki_honor', title: 'Gaki Scavenger & Malice Wisp',
+              enemies: [
+                { name: 'Gaki Scavenger', def: 5, hp: 6, dmg: 1 },
+                { name: 'Malice Wisp', def: 5, hp: 2, dmg: 1 }
+              ],
+              winSection: 'PRO_05_CACHE',
+              intro: 'Multiple Enemies! Pick a target before rolling. A hit dodges all foes; a miss takes combined Damage.'
+            });
+          });
+        }
+      },
+
+      PRO_05_CACHE: {
+        quest: 'Prologue', title: 'The Collapsing Cache',
+        prose: () => `
+          <p>Silence returns to Kagawa as the spirit dissolves into drifting ash. Stepping to the collapsed storehouse beam where the Gaki dug, you find a narrow hollow revealing two bundles: a heavy leather pouch of minted gold beside a fine river-stone whetstone, and a crude little wooden dog resting atop scattered loose coins.</p>
+          <p>Overhead, the scorched ridgepole lets out a loud, splintering <em>crack</em>. The entire upper wall is seconds from collapsing straight into the hole. You have time for only <strong>one</strong> grab.</p>
+        `,
+        choices: () => [
+          { label: 'Snatch the Carved Wooden Dog (+15 Gold)', sub: 'Quest Item: Once per Quest, re-roll 1 failed 2d6 roll. Gains [SENTIMENTAL].', to: 'PRO_05A_WOODEN_DOG' },
+          { label: 'Grab the Heavy Coin Pouch (+50 Gold) & Whetstone', sub: 'Warrior’s Whetstone (+1 Damage for 3 combats). Gains [PRAGMATIC].', to: 'PRO_05B_GOLD_POUCH' }
+        ]
+      },
+
+      PRO_05A_WOODEN_DOG: {
+        quest: 'Prologue', title: 'The Carved Wooden Dog',
+        prose: () => `
+          <p>Your fingers close around the little cedar dog and scoop up the loose coins just as the roof roars downward in a cloud of wet charcoal. Whittled clumsily by a father’s knife and rubbed smooth by a child’s thumb, it holds no sorcery—yet against the freezing rain, it feels faintly, stubbornly warm. You tuck it inside your obi sash and turn toward the mountain shrine trail.</p>
+        `,
+        onEnter: () => {
+          runOnceForSection('PRO_05A_WOODEN_DOG', () => {
+            addQuestItem('Carved Wooden Dog');
+            changeGold(15);
+            addKeyword('SENTIMENTAL');
+          });
+        },
+        choices: () => [{ label: 'Climb the pilgrimage road toward the Mountain Shrine', to: 'PRO_06_LANDSLIDE' }]
+      },
+
+      PRO_05B_GOLD_POUCH: {
+        quest: 'Prologue', title: 'Gold and River-Stone',
+        prose: () => `
+          <p>You sweep up the heavy gold pouch and smooth river-stone whetstone, rolling backward as burning timbers bury the wooden toy forever. A brief pinch of regret tugs beneath your ribs—you crush it down. Survival is the only truth. Drawing the stone along your notched blade, you begin the ascent toward the Mountain Shrine.</p>
+        `,
+        onEnter: () => {
+          runOnceForSection('PRO_05B_GOLD_POUCH', () => {
+            changeGold(50);
+            state.consumables.whetstone += 3;
+            pushBanner('Gained Warrior’s Whetstone (3 uses: +1 Damage per combat).');
+            addKeyword('PRAGMATIC');
+          });
+        },
+        choices: () => [{ label: 'Climb the pilgrimage road toward the Mountain Shrine', to: 'PRO_06_LANDSLIDE' }]
+      },
+
+      PRO_06_LANDSLIDE: {
+        quest: 'Prologue', title: 'The Broken Road',
+        prose: () => `
+          <p>Halfway up the steep black-pine ridge, a violent landslide has sheared the road completely away. Rain-slick boulders choke the pass between a sheer misty abyss and a dripping wall of slate. High above the treetops, the curved cedar eaves of the Mountain Shrine wait.</p>
+        `,
+        choices: () => {
+          const list = [];
+          if (!state.skillState) {
+            list.push({
+              label: '[Physical] Climb over the slick boulders (Brawn Test TN 8)',
+              sub: 'Pass to cross cleanly; fail to slip and lose 3 Health.',
+              action: () => initSkillTest({
+                title: 'Climb the Landslide', stat: 'brawn', tn: 8,
+                passText: 'Moving with the quiet certainty of a mountain cat, you vault cleanly onto the intact trail beyond the rubble.',
+                failText: 'Your sandal slides across wet black moss! You slam your shoulder against jagged granite before hauling yourself up (−3 Health).',
+                onResolve: (passed) => { if (!passed) changeHp(-3, 'Landslide fall'); },
+                passTo: 'PRO_08_SHRINE_GATE', failTo: 'PRO_08_SHRINE_GATE'
+              })
+            });
+            if (canBurnMemory()) {
+              list.push({
+                label: '[Lantern] Manifest a ghostly bridge across the abyss (Costs 1 Memory)',
+                sub: 'Cross safely through the spirit veil and discover a hidden pilgrim’s offering.',
+                to: 'PRO_07_GHOST_BRIDGE'
+              });
+            }
+          }
+          return list;
+        }
+      },
+
+      PRO_07_GHOST_BRIDGE: {
+        quest: 'Prologue', title: 'The Ghost Bridge',
+        prose: () => `
+          <p>You unhook the <strong>Lantern of the Unseen</strong>. Its cold blue flame swells against the downpour, knitting a shimmering translucent staircase out of thin air—the spirit realm’s memory of the ancient pilgrimage steps. To solidify the path, the flame demands its tithe.</p>
+          ${state.flags.enteredSectionOnce['PRO_07_PAID'] ? `
+            <p>Your chosen memory flares vivid and sharp, then curls away into cold blue ash. Beneath your boots, the phantom stairs harden like frozen glass. Halfway across the veil, resting beside a stone marker invisible to mortal eyes, you pick up a folded yellow <strong>Spirit Talisman</strong> before stepping safely onto solid ground above the slide.</p>
+          ` : ''}
+        `,
+        renderCustom: () => {
+          if (state.flags.enteredSectionOnce['PRO_07_PAID']) return '';
+          return renderMemoryBurnPicker('Choose 1 Memory to solidify the Ghost Bridge:', (memId) => {
+            burnSpecificMemory(memId);
+            state.flags.enteredSectionOnce['PRO_07_PAID'] = true;
+            state.consumables.talisman += 1;
+            pushBanner('Gained Spirit Talisman (4 automatic Spirit Damage in combat).');
+            renderCurrentSection();
+          });
+        },
+        choices: () => state.flags.enteredSectionOnce['PRO_07_PAID']
+          ? [{ label: 'Continue up to the Shrine Gates', to: 'PRO_08_SHRINE_GATE' }]
+          : []
+      },
+
+      PRO_08_SHRINE_GATE: {
+        quest: 'Prologue', title: 'The Blind Groundskeeper',
+        prose: () => `
+          <p>The pines part before the moss-draped cedar gates of the Mountain Shrine. Sitting motionless on a stone bench beneath the arch is an old man in coarse hemp robes, a strip of clean white cloth tied across his eyes, a polished bamboo staff resting across his knees.</p>
+          <p>Though rain pools dark across the flagstones all around him, you notice something faint and unsettling: <strong>his hemp robes are completely dry.</strong></p>
+          <p>“The footsteps of a killer are heavy,” he murmurs, tracking the sound of your breathing. “Why have you dragged your iron up to this broken sanctuary, Ronin?”</p>
+        `,
+        choices: () => [
+          { label: '“I am here to cleanse the valley.”', sub: 'Show respect for his years (Karma +1).', to: 'PRO_08A_RESPECT' },
+          { label: '“Step aside, old man.”', sub: 'Demand shelter without patience for riddles (Karma −1).', to: 'PRO_08B_COLD' }
+        ]
+      },
+
+      PRO_08A_RESPECT: {
+        quest: 'Prologue', title: 'Threshold of the Broken Shrine',
+        prose: () => `
+          <p>The blind man nods slowly. “Purpose—a rare weight in these dark days. Come inside, Ronin. The hearth still holds embers, and the kettle is warm.” Pushing the heavy timber gate inward, he welcomes you into warm amber firelight.</p>
+        `,
+        onEnter: () => runOnceForSection('PRO_08A_RESPECT', () => changeKarma(1)),
+        choices: () => [{ label: 'Enter the Broken Shrine (Hub)', to: 'HUB_COURTYARD' }]
+      },
+
+      PRO_08B_COLD: {
+        quest: 'Prologue', title: 'A Warning in the Stone',
+        prose: () => `
+          <p>He sighs quietly. “A sword without a heart is only a tool.” As you brush past, he plants his bamboo staff against the flagstones—sending a sharp tremor straight through your sandals. “Enter, then. Only remember: the spirits here judge what you carry in your chest, not what hangs at your hip.”</p>
+        `,
+        onEnter: () => runOnceForSection('PRO_08B_COLD', () => changeKarma(-1)),
+        choices: () => [{ label: 'Stride into the Broken Shrine (Hub)', to: 'HUB_COURTYARD' }]
+      },
+
+      /* ======================== THE HUB ======================== */
+      HUB_COURTYARD: {
+        quest: 'The Broken Shrine (Hub)', title: 'Sanctuary of Embers',
+        prose: () => `
+          <p>Beneath the sagging temple eaves, the air is dry and steeped in cedar smoke. In the center of the worn wooden hall, a sunken hearth glows softly beneath a humming cast-iron kettle. The Blind Groundskeeper sits opposite an empty tatami mat, pouring two cups of steaming tea.</p>
+          <p>“Rest your bones, Ronin,” he says softly. “Sharpen your iron. The mountain will wait until you are ready to answer it.”</p>
+          <p class="text-sm text-stone-400 italic">Sanctuary Checkpoint Saved. Complete both Valley Quests in either order to break the seals barring the Summit Gates.</p>
+        `,
+        onEnter: () => {
+          state.flags.shopReturnTo = 'HUB_COURTYARD';
+          saveHubCheckpoint();
+        },
+        choices: () => {
+          const opts = [
+            { label: 'Sit by the hearth and speak with the Blind Groundskeeper', sub: 'Ask about the mountain, the curse, and the old warrior.', to: 'HUB_KEEPER' }
+          ];
+          if (!hasKeyword('SATIATED')) {
+            opts.push({ label: 'Perform the Tea Ceremony', sub: 'Choose Bitter Green Tea (+1 Speed for next Quest) or Sweet Plum Tea (+8 HP, +1 Karma).', to: 'HUB_TEA' });
+          } else {
+            opts.push({ label: 'Perform the Tea Ceremony (Already [SATIATED])', sub: 'Available again after completing a Quest.', disabled: true });
+          }
+          opts.push({ label: 'Visit the Shrine Offering Box (Apothecary)', sub: `Spend Gold (${state.gold}g) on Healing Poultices, Whetstones, and Incense Wards.`, to: 'HUB_SHOP' });
+          if (!hasKeyword('SEAL_FAMINE')) {
+            opts.push({ label: '[Quest 1] Descend to the Starving Fields of Ota', sub: 'Investigate the supernatural famine gripping Ota Village to the south.', to: 'OTA_01_APPROACH', accent: 'amber' });
+          }
+          if (!hasKeyword('SEAL_WIND')) {
+            opts.push({ label: '[Quest 2] Enter the Whispering Forest', sub: 'Brave the mist-choked Bamboo Sea and face Sojobo, King of the Tengu.', to: 'FOR_01_EDGE', accent: 'emerald' });
+          }
+          return opts;
+        }
+      },
+
+      HUB_KEEPER: {
+        quest: 'The Broken Shrine (Hub)', title: 'Beside the Embers',
+        prose: () => `
+          <p>You sit cross-legged across from the sunken fire. Orange light dances over the white cloth bound around the old man’s eyes, though you notice he never once leans closer to the warmth—as though the mountain cold no longer touches him.</p>
+        `,
+        choices: () => {
+          const opts = [
+            { label: '“Who are you, old man?”', to: 'HUB_KEEPER_WHO' },
+            { label: '“What is corrupting this valley?”', to: 'HUB_KEEPER_CURSE' }
+          ];
+          if (hasKeyword('SEAL_FAMINE') || hasKeyword('SEAL_WIND')) {
+            opts.push({ label: '“Who ordered the burning of Kagawa?”', sub: 'Unlocked by breaking your first Seal.', to: 'HUB_KEEPER_AKUMA' });
+          }
+          opts.push({ label: 'Stand up and return to the courtyard', to: 'HUB_COURTYARD' });
+          return opts;
+        }
+      },
+
+      HUB_KEEPER_WHO: {
+        quest: 'The Broken Shrine (Hub)', title: 'A Ghost Who Forgot to Die',
+        prose: () => `
+          <p>A dry smile touches his lips. “I am only a ghost who forgot to lie down. Long ago I wore lacquer armor and believed steel could carve order out of chaos. Steel cannot cut regret, Ronin. I climbed this peak to atone and blinded myself so I would never again look upon the world I helped break.”</p>
+          ${hasKeyword('SCARRED') ? `<p class="text-sky-300">He tilts his head, listening to the iron lantern at your waist. “Ah… I hear the hollow space where your past used to sit. You carry the [SCARRED] mark of that hungry flame. Good. Pain is a cruel teacher, yet it never lies.”</p>` : ''}
+        `,
+        choices: () => [{ label: 'Ask another question', to: 'HUB_KEEPER' }]
+      },
+
+      HUB_KEEPER_CURSE: {
+        quest: 'The Broken Shrine (Hub)', title: 'The Maiden of the Peak',
+        prose: () => `
+          <p>“Yumi,” he whispers. “She was the Shrine Maiden who sang the sun over the ridge and kept the mountain demons asleep. Then came wars and greed. Year by year, the valley stopped climbing up with offerings—they forgot her name. When ten silent winters hollowed out her heart, the Void whispered that it would stay with her forever… and she invited it inside.”</p>
+          <p>“Break the two lesser seals—Famine in Ota, and the Wind King in the Bamboo Sea—and the high Summit Gates will open. Only remember: steel may slay the monster, yet only humanity can save the girl trapped beneath it.”</p>
+        `,
+        choices: () => [{ label: 'Ask another question', to: 'HUB_KEEPER' }]
+      },
+
+      HUB_KEEPER_AKUMA: {
+        quest: 'The Broken Shrine (Hub)', title: 'Memory of the Warlord',
+        prose: () => `
+          <p>The hearth embers flare briefly blue. “General Akuma,” the old man says grimly. “Three nights ago his bannermen burned Kagawa to drown the valley in grief fresh enough to wake the demon at the peak. He marched up this mountain in black iron, proud as a thunder god, hoping to bind the Void to his banner. The mountain swallowed his vanguard whole—yet hate like his does not rot cleanly. Keep your guard high on the summit stairs.”</p>
+        `,
+        choices: () => [{ label: 'Ask another question', to: 'HUB_KEEPER' }]
+      },
+
+      HUB_TEA: {
+        quest: 'The Broken Shrine (Hub)', title: 'The Tea Ceremony',
+        prose: () => `
+          <p>Boiling water arcs cleanly from the cast-iron kettle into two dark clay bowls. The Groundskeeper places two lacquered caddies before you: harsh <strong>Bitter Green Tea</strong> to razor-sharpen your reflexes, or fragrant <strong>Sweet Plum Tea</strong> to mend battered flesh and soothe the spirit.</p>
+        `,
+        choices: () => [
+          { label: 'Drink the Bitter Green Tea', sub: 'Warrior’s Focus: +1 Speed for your entire next Quest (sets [SATIATED]).', to: 'HUB_TEA_GREEN' },
+          { label: 'Drink the Sweet Plum Tea', sub: 'Spirit’s Rest: Restore 8 Health & Karma +1 (sets [SATIATED]).', to: 'HUB_TEA_PLUM' },
+          { label: 'Step back without drinking', to: 'HUB_COURTYARD' }
+        ]
+      },
+
+      HUB_TEA_GREEN: {
+        quest: 'The Broken Shrine (Hub)', title: 'Bitter Green Tea',
+        prose: () => `
+          <p>The brew hits shockingly bitter—wet earth, iron, and mountain stone. A clean spark races straight down your spine into your sword-hand. Fatigue vanishes; every raindrop outside rings crisp as a bell. “Keen as fresh steel,” the old man murmurs.</p>
+        `,
+        onEnter: () => {
+          state.flags.teaSpeed = true;
+          addKeyword('SATIATED');
+          pushBanner('Warrior’s Focus active: +1 Speed for your next Quest!');
+        },
+        choices: () => [{ label: 'Return to the Courtyard', to: 'HUB_COURTYARD' }]
+      },
+
+      HUB_TEA_PLUM: {
+        quest: 'The Broken Shrine (Hub)', title: 'Sweet Plum Tea',
+        prose: () => `
+          <p>Warm summer fruit fills your chest. For one quiet heartbeat, the storm fades into a half-remembered sunlit veranda. Stiff bruises loosen and cuts stop stinging. “Sometimes,” the Groundskeeper smiles faintly, “remembering gentleness takes more courage than drawing a sword.”</p>
+        `,
+        onEnter: () => {
+          changeHp(8, 'Sweet Plum Tea');
+          changeKarma(1);
+          addKeyword('SATIATED');
+        },
+        choices: () => [{ label: 'Return to the Courtyard', to: 'HUB_COURTYARD' }]
+      },
+
+      HUB_SHOP: {
+        quest: 'The Broken Shrine', title: 'The Shrine Offering Box',
+        prose: () => `
+          <p>Beside the rear cedar pillar sits a heavy iron-banded Offering Box beneath shelves of dried mountain herbs, river-stone whetstones, and sticks of protective temple incense. A faded plaque reads: <em>“Take what keeps you breathing; leave what restores the balance.”</em></p>
+        `,
+        renderCustom: () => renderShopPanel(),
+        choices: () => [{
+          label: state.flags.shopReturnTo === 'SUM_01_OPEN_GATE' ? 'Return to the Open Summit Gates' : 'Return to the Shrine Courtyard',
+          to: state.flags.shopReturnTo || 'HUB_COURTYARD'
+        }]
+      },
+
+      /* ======================== QUEST 1: OTA ======================== */
+      OTA_01_APPROACH: {
+        quest: 'Quest 1: Starving Fields', title: 'The Withered Paddies of Ota',
+        prose: () => `
+          <p>Descending into the southern lowlands, crisp pine air turns to stifling humidity. The famous Rice Fields of Ota stretch out like cracked grey pottery beneath dead, rattling rice stalks. Ahead huddles <strong>Ota Village</strong> behind a sagging bamboo fence.</p>
+          <p>Closer to the road, planted in a dead paddy, stands a strange <strong>Scarecrow</strong> draped in slashed indigo silk. Even in the dead stillness between breezes, its stuffed shoulders give a sharp, unnatural <em>twitch</em>.</p>
+        `,
+        onEnter: () => {
+          state.flags.dogUsedThisQuest = false;
+        },
+        choices: () => [
+          { label: 'Continue straight into Ota Village', sub: 'Speak with the Village Elder first.', to: 'OTA_02_VILLAGE' },
+          { label: 'Wade into the dead paddy and inspect the Scarecrow', sub: 'Investigate the unnatural effigy now (leads smoothly into Ota afterward).', to: 'OTA_04_SCARECROW' }
+        ]
+      },
+
+      OTA_02_VILLAGE: {
+        quest: 'Quest 1: Starving Fields', title: 'Ota Village & Elder Jiro',
+        prose: () => `
+          <p>Inside Ota’s crooked gate, gaunt villagers sit hollow-eyed beneath sagging eaves. At the far end of the square rises a sturdy cedar manor flanked by an iron-padlocked granary, flying clean silk banners embroidered with <strong>Three Golden Rice Stalks</strong>.</p>
+          ${hasQuestItem('Torn Crest') ? `<p class="text-amber-300 font-semibold">Your eyes narrow immediately—those Three Golden Rice Stalks are an exact match for the torn silk hidden inside the cursed Scarecrow! You automatically gain [SUSPICION].</p>` : ''}
+          <p>A plump, sweating man in fine dust-stained robes hurries down the manor steps leaning on a lacquered cane—<strong>Elder Jiro</strong>. “A samurai!” he gasps, gripping your arm. “Bandits raided us three nights ago and stole our entire harvest! My scouts tracked them east into the <strong>Blackwood Bog</strong>. Kill them, return my rice, and I will pay you <strong>100 Gold</strong>! Only do not let them speak—they wear rags like beggars, yet they will twist your mind with lies!”</p>
+        `,
+        onEnter: () => {
+          state.flags.visitedOtaVillage = true;
+          if (hasQuestItem('Torn Crest')) addKeyword('SUSPICION');
+        },
+        choices: () => [
+          { label: '“Consider it done.”', sub: 'Accept Elder Jiro’s contract cleanly (Gains [CONTRACT: KILL]).', to: 'OTA_02A_ACCEPT' },
+          { label: '“Why would bandits haul away heavy rice instead of silver?”', sub: 'Hold your silence and press him for the truth (Gains [SUSPICION]).', to: 'OTA_02B_PRESS' }
+        ]
+      },
+
+      OTA_02A_ACCEPT: {
+        quest: 'Quest 1: Starving Fields', title: 'Elder Jiro’s Contract',
+        prose: () => `
+          <p>Tension drops from Jiro’s shoulders. “At last, a samurai who respects order.” Scratching a rough swamp trail into the dirt with his cane, he urges you to cut the thieves down without hesitation. You bow curtly and step back into the square.</p>
+        `,
+        onEnter: () => runOnceForSection('OTA_02A_ACCEPT', () => addKeyword('CONTRACT: KILL')),
+        choices: () => [{ label: 'Survey Ota Village Square', to: 'OTA_03_PREP' }]
+      },
+
+      OTA_02B_PRESS: {
+        quest: 'Quest 1: Starving Fields', title: 'Cracks in the Story',
+        prose: () => `
+          <p>Jiro’s eyes flick nervously toward his padlocked granary. Under your quiet stare, he cracks. “Fine! They were… evicted tenants who refused to pay the autumn tithe when the harvest failed! The law is the law! Now those rebels have crawled out of the swamp to steal what legally belongs to my estate. Deal with them and take your hundred gold.”</p>
+        `,
+        onEnter: () => runOnceForSection('OTA_02B_PRESS', () => addKeyword('SUSPICION')),
+        choices: () => [{ label: 'Step back into Ota Village Square', to: 'OTA_03_PREP' }]
+      },
+
+      OTA_03_PREP: {
+        quest: 'Quest 1: Starving Fields', title: 'Ota Village Square',
+        prose: () => `
+          <p>Beyond the eastern palisade looms the dark cypress canopy of the <strong>Blackwood Bog</strong>. Before setting out, you can follow up on any remaining leads around the village.</p>
+        `,
+        choices: () => {
+          const opts = [];
+          if (!state.flags.visitedScarecrow) {
+            opts.push({ label: 'Investigate the strange Scarecrow in the dead eastern paddy', sub: 'Optional encounter (Visit once only).', to: 'OTA_04_SCARECROW' });
+          }
+          if (!state.flags.visitedGranary) {
+            opts.push({ label: 'Speak quietly with an old farmer huddled near the locked granary', sub: 'Optional investigation (Visit once only).', to: 'OTA_05_GRANARY' });
+          }
+          opts.push({ label: 'Head east into the Blackwood Bog', sub: 'Follow the heavy tracks toward the camp.', to: 'OTA_06_BOG_TRACK', accent: 'amber' });
+          return opts;
+        }
+      },
+
+      OTA_04_SCARECROW: {
+        quest: 'Quest 1: Starving Fields', title: 'The Carrion Construct',
+        prose: () => `
+          <p>Mud sucks at your sandals as you approach the crooked cedar cross. Up close, the Scarecrow wears slashed indigo silk and a sodden burlap head leaking black silt. The instant your scabbard brushes its sleeve, its soaked ropes <em>snap</em>—and a straw-stuffed <strong>Carrion Construct</strong> drops into the mud, lunging with a rusted harvesting sickle!</p>
+        `,
+        onEnter: () => {
+          state.flags.visitedScarecrow = true;
+          runOnceForSection('OTA_04_SCARECROW', () => {
+            startCombat({
+              id: 'ota_scarecrow', title: 'Carrion Construct',
+              enemies: [{ name: 'Carrion Construct', def: 7, hp: 8, dmg: 2 }],
+              winSection: 'OTA_04A_CREST'
+            });
+          });
+        }
+      },
+
+      OTA_04A_CREST: {
+        quest: 'Quest 1: Starving Fields', title: 'The Torn Silk Crest',
+        prose: () => `
+          <p>Your final cut severs the twine at its neck, collapsing the construct into wet straw and bone. Parting the slashed indigo silk over its chest, you uncover a fine square of cloth embroidered with gold thread: <strong>Three Golden Rice Stalks</strong>. Whoever bound this dark curse into Ota’s fields was no common beggar.</p>
+        `,
+        onEnter: () => {
+          runOnceForSection('OTA_04A_CREST', () => {
+            addQuestItem('Torn Crest');
+            if (state.flags.visitedOtaVillage) addKeyword('SUSPICION');
+          });
+        },
+        choices: () => state.flags.visitedOtaVillage
+          ? [{ label: 'Return to Ota Village Square (Matches Elder Jiro’s banners!)', to: 'OTA_03_PREP' }]
+          : [{ label: 'Head into Ota Village to find who owns this emblem', to: 'OTA_02_VILLAGE' }]
+      },
+
+      OTA_05_GRANARY: {
+        quest: 'Quest 1: Starving Fields', title: 'The Locked Granary',
+        prose: () => `
+          <p>Behind the square, a frail white-haired farmer whispers with his back against the iron-chained granary wall. “Emptied? Press your ear to the cedar, samurai. It’s stacked to the rafters with clean grain. Jiro hoards it for the Daimyo’s wartime markets while letting us starve outside his door.”</p>
+          <p>At your hip, the <strong>Lantern of the Unseen</strong> turns bitterly cold. A faint shiver of winter sorrow clings to the wooden threshold beside your boots.</p>
+        `,
+        onEnter: () => { state.flags.visitedGranary = true; },
+        choices: () => {
+          const opts = [];
+          if (canBurnMemory()) {
+            opts.push({ label: '[Lantern] Ignite the flame to witness what lingers by the door (Costs 1 Memory)', sub: 'Uncover [TRUTH_OF_OTA] and a hidden Woven Straw Charm.', to: 'OTA_05A_GRANARY_LANTERN' });
+          }
+          opts.push({ label: 'Leave the dead undisturbed and return to the square', to: 'OTA_03_PREP' });
+          return opts;
+        }
+      },
+
+      OTA_05A_GRANARY_LANTERN: {
+        quest: 'Quest 1: Starving Fields', title: 'Echo at the Threshold',
+        prose: () => `
+          <p>Shielding the iron cage beneath your cloak, you feed the cold blue spark.</p>
+          ${state.flags.enteredSectionOnce['OTA_05A_PAID'] ? `
+            <p>In the sapphire veil, a translucent little girl sits curled against the locked cedar door, tiny fingers scratched raw trying to pry free a single fallen grain—while inside the lit manor window behind her, Elder Jiro pours sake beside stacks of silver. Before fading like morning frost, the child’s spirit points gently to a hidden <strong>Woven Straw Charm</strong> tucked beneath the threshold.</p>
+          ` : ''}
+        `,
+        renderCustom: () => {
+          if (state.flags.enteredSectionOnce['OTA_05A_PAID']) return '';
+          return renderMemoryBurnPicker('Choose 1 Memory to reveal the echo by Jiro’s granary:', (memId) => {
+            burnSpecificMemory(memId);
+            state.flags.enteredSectionOnce['OTA_05A_PAID'] = true;
+            addKeyword('TRUTH_OF_OTA');
+            state.consumables.strawCharm += 1;
+            pushBanner('Gained Woven Straw Charm (Auto-pass any one Skill Test).');
+            renderCurrentSection();
+          });
+        },
+        choices: () => state.flags.enteredSectionOnce['OTA_05A_PAID']
+          ? [{ label: 'Extinguish the Lantern and return to Ota Square', to: 'OTA_03_PREP' }]
+          : []
+      },
+
+      OTA_06_BOG_TRACK: {
+        quest: 'Quest 1: Starving Fields', title: 'The Blackwood Bog',
+        prose: () => `
+          <p>Twilight drops instantly beneath the drooping cypresses of the <strong>Blackwood Bog</strong>. Heavy tracks vanish among ink-black pools and swarming mosquitoes. One false step off solid roots will drop an armored samurai straight into a bottomless sinkhole.</p>
+        `,
+        choices: () => {
+          if (state.skillState) return [];
+          return [
+            {
+              label: '[Speed] Track bent reeds and moss footprints (Speed Test TN 8)',
+              sub: 'Pass to reach dry ground cleanly; fail to plunge into the mire.',
+              action: () => initSkillTest({
+                title: 'Track Through Blackwood Bog', stat: 'speed', tn: 8,
+                passText: 'You thread the narrow root ridges with quiet precision, skirting two hidden sinkholes before reaching dry earth.',
+                failText: 'Every twisted cypress looks identical—you step squarely onto a false carpet of bright emerald moss!',
+                passTo: 'OTA_08_SENTRY', failTo: 'OTA_07_MIRE'
+              })
+            },
+            {
+              label: '[Spirit] Use the Lantern’s Glow (Free) to trace human sorrow (Spirit Test TN 7)',
+              sub: 'Does NOT burn a Memory. Pass to follow silver threads of exhaustion straight to camp.',
+              action: () => initSkillTest({
+                title: 'Follow Spirit Residue', stat: 'spirit', tn: 7,
+                passText: 'Faint silver threads of hunger shimmer above the dark pools, guiding your boots safely to dry ground.',
+                failText: 'The stagnant rot clouds the trail—your boot sinks straight through a false layer of green moss!',
+                passTo: 'OTA_08_SENTRY', failTo: 'OTA_07_MIRE'
+              })
+            }
+          ];
+        }
+      },
+
+      OTA_07_MIRE: {
+        quest: 'Quest 1: Starving Fields', title: 'The Sinking Mire',
+        prose: () => `
+          <p>The moss rips like wet paper! You plunge chest-deep into freezing black sludge that tightens around your ribs like a python. Clawing onto a slick cypress root, you drag yourself half-free—when your heel clinks against something solid and metallic resting deep in the silt beneath you.</p>
+        `,
+        onEnter: () => {
+          runOnceForSection('OTA_07_MIRE', () => {
+            if (!state.flags.enteredSectionOnce['OTA_07_DMG_HANDLED']) {
+              if (state.consumables.incense > 0) {
+                // Offer incense option in custom panel before damage
+              } else {
+                const dmg = Math.max(0, 3 - getTrapReduction());
+                state.flags.enteredSectionOnce['OTA_07_DMG_HANDLED'] = true;
+                if (dmg > 0) changeHp(-dmg, 'The Sinking Mire');
+                else pushBanner('Jade Skull Toggle negated the mire hazard!');
+                if (state.hp <= 0) goToSection('DEATH');
+              }
+            }
+          });
+        },
+        renderCustom: () => {
+          if (state.flags.enteredSectionOnce['OTA_07_DMG_HANDLED']) return '';
+          const dmg = Math.max(0, 3 - getTrapReduction());
+          return `
+            <div class="p-4 rounded-xl bg-amber-950/40 border border-amber-500/35 space-y-3">
+              <p class="text-sm text-amber-200 font-semibold">Environmental Hazard: The Mire deals ${dmg} Damage!</p>
+              <div class="flex flex-wrap gap-2">
+                <button onclick="resolveMireHazard(true)" class="px-4 py-2 rounded-lg bg-sky-700 hover:bg-sky-600 text-white text-xs font-semibold">Burn 1 Incense Ward (Take 0 Damage)</button>
+                <button onclick="resolveMireHazard(false)" class="px-4 py-2 rounded-lg bg-stone-800 hover:bg-stone-700 text-stone-200 text-xs font-semibold">Endure (${dmg} Damage)</button>
+              </div>
+            </div>
+          `;
+        },
+        choices: () => !state.flags.enteredSectionOnce['OTA_07_DMG_HANDLED'] ? [] : [
+          { label: 'Ignore it and haul yourself onto dry ground', to: 'OTA_08_SENTRY' },
+          { label: 'Take a deep breath and dive back down for the metallic glint', sub: 'Brawn Test TN 7 (fail loses 1 HP) to claim a protective Accessory.', to: 'OTA_07A_DIVE' }
+        ]
+      },
+
+      OTA_07A_DIVE: {
+        quest: 'Quest 1: Starving Fields', title: 'Grave of the Previous Hero',
+        prose: () => `
+          <p>Submerging into the freezing muck, your fingers brush curved rib bones—a skeleton still draped in rotted samurai lacquer. Knotted to its belt cord is a cool jade toggle carved like a grinning skull.</p>
+        `,
+        onEnter: () => {
+          if (!state.flags.enteredSectionOnce['OTA_07A_DONE'] && !state.skillState) {
+            initSkillTest({
+              title: 'Wrench the Jade Toggle Free', stat: 'brawn', tn: 7,
+              passText: 'You snap the rotted cord in one surge and burst cleanly onto the mossy bank clutching the Jade Skull Toggle!',
+              failText: 'The freezing silt drags fiercely at your lungs (−1 Health) before you tear the Jade Skull Toggle free and scramble ashore.',
+              onResolve: (passed) => {
+                state.flags.enteredSectionOnce['OTA_07A_DONE'] = true;
+                if (!passed) changeHp(-1, 'Struggle in the silt');
+                equipAccessory({ id: 'jade', name: 'Jade Skull Toggle', trapReduce: 2, desc: '−2 Trap/Hazard/Poison Damage' });
+              },
+              passTo: 'OTA_08_SENTRY', failTo: 'OTA_08_SENTRY'
+            });
+          }
+        }
+      },
+
+      OTA_08_SENTRY: {
+        quest: 'Quest 1: Starving Fields', title: 'The Sleeping Sentinel',
+        prose: () => `
+          <p>At last the bog rises onto dry ferns, and faint woodsmoke curls ahead. Crouched in the undergrowth, you spot a lone “bandit” sentry perched on a fallen log with a rusted spear across his knees. He is fast asleep—barely sixteen summers old, hollow-cheeked from hunger, wearing only a patched peasant tunic.</p>
+        `,
+        choices: () => [
+          { label: '[Stealth] Silence him permanently', sub: 'Karma −1; gain [AMBUSH] advantage against the camp ahead.', to: 'OTA_08A_ASSASSINATE' },
+          { label: '[Interrogate] Wake him at swordpoint and demand answers', sub: 'Learn the truth about the camp and its leader ([TRUTH_OF_OTA]).', to: 'OTA_08B_QUESTION' },
+          { label: '[Mercy] Slip quietly past him through the ferns', sub: 'Spare the boy (Karma +1; enter camp without warning or ambush).', to: 'OTA_08C_SNEAK' }
+        ]
+      },
+
+      OTA_08A_ASSASSINATE: {
+        quest: 'Quest 1: Starving Fields', title: 'Silent Death',
+        prose: () => `
+          <p>You move without a whisper, clamping one hand over his mouth and driving your <em>tanto</em> cleanly beneath his ribs. As you lower his limp weight into the ferns, your eye catches half a cold grey rice ball wrapped carefully in bamboo husk beside his heel. He had been saving it. Pushing down the chill in your gut, you slip toward the firelight ahead.</p>
+        `,
+        onEnter: () => runOnceForSection('OTA_08A_ASSASSINATE', () => { changeKarma(-1); addKeyword('AMBUSH'); }),
+        choices: () => [{ label: 'Advance unseen toward the hidden camp', to: 'OTA_09_CAMP' }]
+      },
+
+      OTA_08B_QUESTION: {
+        quest: 'Quest 1: Starving Fields', title: 'The Truth of Ota',
+        prose: () => `
+          <p>The boy jolts awake with your katana resting against his throat. Through terrified tears, the whole truth spills out: “We aren’t bandits! We’re the Ota tenant families! Elder Jiro evicted us when the blight killed our shoots—<strong>Hana</strong> only led us back for our own grain because the little ones were dying!” You lower your steel and wave him safely into the mist.</p>
+        `,
+        onEnter: () => runOnceForSection('OTA_08B_QUESTION', () => addKeyword('TRUTH_OF_OTA')),
+        choices: () => [{ label: 'Walk toward the camp clearing', to: 'OTA_09_CAMP' }]
+      },
+
+      OTA_08C_SNEAK: {
+        quest: 'Quest 1: Starving Fields', title: 'Unseen Mercy',
+        prose: () => `
+          <p>Keeping low in the rain-heavy fronds, you glide past the sleeping boy without stirring a blade of grass. You leave a young life untouched behind you as you part the final curtain of ferns toward the smoke.</p>
+        `,
+        onEnter: () => runOnceForSection('OTA_08C_SNEAK', () => changeKarma(1)),
+        choices: () => [{ label: 'Step toward the edge of the camp', to: 'OTA_09_CAMP' }]
+      },
+
+      OTA_09_CAMP: {
+        quest: 'Quest 1: Starving Fields', title: 'The Refugee Camp',
+        prose: () => `
+          <p>There is no bandit fortress—only sagging canvas lean-tos, coughing elders, and mothers cradling silent infants around a single pot of thin rice gruel. From the largest shelter steps a fierce, sharp-eyed woman in boiled leather with twin curved <em>wakizashi</em> at her hip.</p>
+          ${hasKeyword('AMBUSH') ? `<p class="text-red-300"><strong>[AMBUSH]:</strong> The camp has no idea you are standing ten paces away in the shadows. You can strike her down before she speaks—or step out openly.</p>` : `<p>A twig snaps beneath your heel. Her twin blades flash clear instantly. “Samurai!” she barks, stepping squarely between you and the fire.</p>`}
+        `,
+        choices: () => {
+          if (hasKeyword('AMBUSH')) {
+            return [
+              { label: 'Strike her from the shadows before she can speak', sub: 'Begin combat with Advantage (consumes [AMBUSH]).', to: 'OTA_10_FIGHT_HANA' },
+              { label: 'Hold your steel and step out into the open', sub: 'Give up [AMBUSH] to hear her out.', action: () => { removeKeyword('AMBUSH'); goToSection('OTA_09B_STANDOFF'); } }
+            ];
+          }
+          return [{ label: 'Face the armored woman', to: 'OTA_09B_STANDOFF' }];
+        }
+      },
+
+      OTA_09B_STANDOFF: {
+        quest: 'Quest 1: Starving Fields', title: 'Hana of Ota',
+        prose: () => `
+          <p>“Another of Jiro’s hired hounds?” she spits, holding her twin blades steady. “I am <strong>Hana of Ota</strong>—and we will not starve quietly! Jiro threw our families off our own paddies and locked the clean grain behind iron chains to sell to the Daimyo. We took back what we grew! Walk away, Ronin—or one of us dies in this mud.”</p>
+        `,
+        choices: () => {
+          if (state.skillState) return [];
+          const hasProof = hasKeyword('SUSPICION') || hasKeyword('TRUTH_OF_OTA') || hasQuestItem('Torn Crest');
+          const opts = [
+            { label: '[Duty] “The law is absolute. Draw your guard.”', sub: 'Uphold Jiro’s contract and fight Hana.', to: 'OTA_10_FIGHT_HANA' }
+          ];
+          if (hasProof) {
+            opts.push({
+              label: '[Mercy — Proven] “Jiro lied to me. Keep the rice.”',
+              sub: 'Your evidence confirms Jiro’s cruelty. Sheathe your blade.',
+              to: 'OTA_11_MERCY_HANA', accent: 'emerald'
+            });
+          } else {
+            opts.push({
+              label: '[Mercy — Instinct] Study her eyes against Jiro’s warning (Spirit Test TN 9)',
+              sub: 'You lack hard proof, so Jiro’s warning about lies lingers. Pass to spare her; fail and doubt forces combat.',
+              action: () => initSkillTest({
+                title: 'Discern Hana’s Honesty', stat: 'spirit', tn: 9,
+                passText: 'Looking past her steel to the trembling exhaustion in her eyes and the hollow-ribbed children behind her, you know no bandit bleeds like this for thin gruel.',
+                failText: 'Too many liars wear honest faces in this rotting valley. Doubt hardens into iron—Hana sees your grip tighten and charges!',
+                passTo: 'OTA_11_MERCY_HANA', failTo: 'OTA_10_FIGHT_HANA'
+              })
+            });
+          }
+          return opts;
+        }
+      },
+
+      OTA_10_FIGHT_HANA: {
+        quest: 'Quest 1: Starving Fields', title: 'Duel with Hana',
+        prose: () => `
+          <p>“Run! Get to the trees!” Hana shouts over her shoulder as she charges through the mud, her twin curved blades weaving a furious storm of silver fueled by desperate resolve!</p>
+        `,
+        onEnter: () => {
+          runOnceForSection('OTA_10_FIGHT_HANA', () => {
+            const amb = hasKeyword('AMBUSH');
+            if (amb) removeKeyword('AMBUSH');
+            startCombat({
+              id: 'ota_hana', title: 'Hana of Ota',
+              enemies: [{ name: 'Hana of Ota', def: 7, hp: 10, dmg: 2 }],
+              advantage: amb, winSection: 'OTA_10A_DUTY_AFTERMATH',
+              intro: amb ? 'Ambush! Your first attack hits Hana automatically.' : 'Hana charges with twin curved blades!'
+            });
+          });
+        }
+      },
+
+      OTA_10A_DUTY_AFTERMATH: {
+        quest: 'Quest 1: Starving Fields', title: 'The Cost of Order',
+        prose: () => `
+          <p>Your steel breaks her guard. Hana drops into the mire, clutching a cheap locket as terrified refugees flee weeping into the cypresses. Silently, you claim her finely balanced twin blades and haul the grain sacks back to Ota Village.</p>
+          <p>Elder Jiro beams, tossing you a heavy purse of <strong>100 Gold</strong> while the starving villagers watch the rice vanish behind his padlocked granary doors. Pausing at the well to wash your wounds (+6 Health), you turn toward the gate—and the dry earth beneath your sandals erupts!</p>
+        `,
+        onEnter: () => {
+          runOnceForSection('OTA_10A_DUTY_AFTERMATH', () => {
+            state.weapon = { id: 'hana_blades', name: 'Hana’s Dual Blades', dmg: 3, speedBonus: 1, sanctified: false };
+            pushBanner('Equipped Weapon: Hana’s Dual Blades (3 Damage, +1 Speed).');
+            addKeyword('BUTCHER');
+            changeKarma(-2);
+            changeGold(100);
+            changeHp(6, 'Rest at the well');
+          });
+        },
+        choices: () => [{ label: 'Turn toward the erupting paddies!', to: 'OTA_13A_BOSS_BUTCHER' }]
+      },
+
+      OTA_11_MERCY_HANA: {
+        quest: 'Quest 1: Starving Fields', title: 'The Starving Buddha',
+        prose: () => `
+          <p>You slide your blade cleanly into its scabbard. “Keep the rice. Jiro broke his own covenant—pack your families and cross the ridge tonight.”</p>
+          <p>Tears cut through the grime on Hana’s cheek. Bowing deeply, she presses a small, time-smoothed iron statuette into your palm—<strong>The Starving Buddha</strong>. “We have no gold, Ronin, only my grandfather’s prayers. May its quietness guard you on that mountain.” Empty-handed, you turn back to confront Elder Jiro.</p>
+        `,
+        onEnter: () => {
+          runOnceForSection('OTA_11_MERCY_HANA', () => {
+            addQuestItem('The Starving Buddha');
+            pushBanner('The Starving Buddha: +1 Spirit permanently & Full 20/20 HP at Summit resting place.');
+            addKeyword('MERCY');
+            changeKarma(2);
+          });
+        },
+        choices: () => [{ label: 'Return to Ota Village and face Elder Jiro', to: 'OTA_12_GUARDS' }]
+      },
+
+      OTA_12_GUARDS: {
+        quest: 'Quest 1: Starving Fields', title: 'Spears in the Square',
+        prose: () => `
+          <p>When you tell Elder Jiro that his tenants took the harvest and went free, his face swells purple with rage. “Guards! Cut this traitor down, or I’ll throw your families into the ditches before sunrise!” Two frightened, bamboo-armored watchmen reluctantly level their ash spears and charge together.</p>
+        `,
+        onEnter: () => {
+          runOnceForSection('OTA_12_GUARDS', () => {
+            startCombat({
+              id: 'ota_guards', title: 'Ota Village Guards',
+              enemies: [
+                { name: 'Village Guard #1', def: 6, hp: 4, dmg: 1 },
+                { name: 'Village Guard #2', def: 6, hp: 4, dmg: 1 }
+              ],
+              winSection: 'OTA_12A_NEW_ORDER',
+              intro: 'Two frightened guards charge! Pick a target before rolling.'
+            });
+          });
+        }
+      },
+
+      OTA_12A_NEW_ORDER: {
+        quest: 'Quest 1: Starving Fields', title: 'The Sanctified Katana',
+        prose: () => `
+          <p>You disarm both guards without taking their lives, hurl the whimpering Elder Jiro face-first into the mud, and cleave the brass padlock off his private granary. “Eat!” you call out—and the remaining starving villagers pour forth weeping to fill their bowls.</p>
+          <p>A grateful mother presses warm herbs (+6 Health) and <strong>35 Gold</strong> of pooled village coin into your hands. Then Ota’s elderly blacksmith swiftly reforges and quenches your notched katana in shrine-salted water, handing back gleaming moonlight steel—a <strong>Sanctified Katana</strong>! Suddenly, the wind dies and the earth shudders violently!</p>
+        `,
+        onEnter: () => {
+          runOnceForSection('OTA_12A_NEW_ORDER', () => {
+            changeKarma(1);
+            changeHp(6, 'Warm rice & herbs');
+            changeGold(35);
+            state.weapon = { id: 'sanctified', name: 'Sanctified Katana', dmg: 3, speedBonus: 0, sanctified: true };
+            pushBanner('Equipped Weapon: Sanctified Katana (3 Damage; ignores Armored & Incorporeal!).');
+          });
+        },
+        choices: () => [{ label: 'Face the monster rising from the paddies!', to: 'OTA_13B_BOSS_MERCY' }]
+      },
+
+      OTA_13A_BOSS_BUTCHER: {
+        quest: 'Quest 1: Starving Fields', title: 'Boss: The Sins of Duty',
+        prose: () => `
+          <p>Under a bruised violet sky, the withered rice paddies split wide as a house-sized mountain wolf woven from black silt, dead stalks, and exposed timber ribs drags itself upright—the <strong>Okami of Famine</strong>. Worse still, pale agonized faces press outward through its mud flanks: the restless spirits of Hana and the refugees you drove into the dark. Armored in their hatred, it lunges!</p>
+        `,
+        onEnter: () => {
+          runOnceForSection('OTA_13A_BOSS_BUTCHER', () => {
+            startCombat({
+              id: 'boss_okami_butcher', title: 'Powered Rot-Wolf (Okami of Famine)',
+              enemies: [{ name: 'Powered Rot-Wolf', def: 8, hp: 14, dmg: 3 }],
+              isButcherOkami: true, winSection: 'OTA_14_CLEANSING',
+              intro: 'PASSIVE — Scream of the Dead: Take 1 Spirit Damage every time you hit it (Burn 1 Memory mid-fight to silence it & deal 4 Spirit Damage!).'
+            });
+          });
+        }
+      },
+
+      OTA_13B_BOSS_MERCY: {
+        quest: 'Quest 1: Starving Fields', title: 'Boss: The Pact of Mercy',
+        prose: () => `
+          <p>A colossal wolf of black silt, dead rice stalks, and exposed timber ribs erupts from the paddies—the <strong>Okami of Famine</strong>! You brace against its snapping jaws—when twin arcs of silver slam into its flank! <strong>Hana</strong> slides beside you grinning fiercely. “We saw the purple sky from the ridge! Ota doesn’t abandon its friends—ready?”</p>
+        `,
+        onEnter: () => {
+          runOnceForSection('OTA_13B_BOSS_MERCY', () => {
+            startCombat({
+              id: 'boss_okami_mercy', title: 'Rot-Wolf (Okami of Famine)',
+              enemies: [{ name: 'Rot-Wolf', def: 7, hp: 12, dmg: 2 }],
+              isMercyOkami: true, winSection: 'OTA_14_CLEANSING',
+              intro: 'ALLY ASSIST: Every 3rd Round (3, 6, 9...), Hana draws the beast—you take 0 Damage and she deals 2 bonus Damage!'
+            });
+          });
+        }
+      },
+
+      OTA_14_CLEANSING: {
+        quest: 'Quest 1 Complete', title: 'The Cleansing Rain',
+        prose: () => `
+          <p>Your final blow shatters the timber ribs of the Okami. The monster unravels into harmless wet earth as clean, torrential silver rain pours down to wash the rot from Ota’s terraces. Where the beast fell lies an unblemished <strong>Rice-Straw Cloak</strong>—the true heart of the harvest.</p>
+          <p>You climb back toward the Broken Shrine hardened by victory. Your Health is fully restored to <strong>20/20</strong>. Choose your permanent <strong>Level Up</strong> upgrade below!</p>
+        `,
+        onEnter: () => {
+          runOnceForSection('OTA_14_CLEANSING', () => {
+            state.body = { id: 'cloak', name: 'Rice-Straw Cloak', armor: 1, spiritWard: 1 };
+            pushBanner('Equipped Body: Rice-Straw Cloak (Armor 1; Spirit Ward −1 Spirit Damage).');
+            addKeyword('SEAL_FAMINE');
+            state.flags.teaSpeed = false;
+            state.hp = state.maxHp;
+            state.levelUpPending = true;
+          });
+        },
+        renderCustom: () => state.levelUpPending ? renderLevelUpPanel('OTA_14_CLEANSING') : '',
+        choices: () => {
+          if (state.levelUpPending) return [];
+          if (hasKeyword('SEAL_WIND')) {
+            return [{ label: 'Both Seals Broken — Approach the Open Summit Gates', to: 'SUM_01_OPEN_GATE', accent: 'red' }];
+          }
+          return [{
+            label: 'Return to the Broken Shrine Hub (Tea Ceremony refreshed)',
+            action: () => { removeKeyword('SATIATED'); goToSection('HUB_COURTYARD'); }
+          }];
+        }
+      },
+
+      /* ======================== QUEST 2: FOREST ======================== */
+      FOR_01_EDGE: {
+        quest: 'Quest 2: Whispering Forest', title: 'The Bamboo Sea',
+        prose: () => `
+          <p>West of the Shrine rises an endless emerald wall—the <strong>Bamboo Sea</strong>. Thick white mist coils between towering stalks, smelling of wet stone and ozone. Hollow <em>clack-clack</em> knocking bends into low whispers: <em>Turn back… nothing lives beneath the boughs…</em></p>
+          <p>Somewhere inside waits <strong>Sojobo</strong>, King of the Tengu, guardian of the second Seal.</p>
+        `,
+        onEnter: () => { state.flags.dogUsedThisQuest = false; },
+        choices: () => {
+          const opts = [
+            { label: '[Skill] Leave the Lantern dark and enter the Mist Maze', sub: 'Navigate the forest by sound, scent, and grit.', to: 'FOR_03_MAZE' },
+            { label: '[Lantern’s Glow — Free] Follow faint Kodama spirit tracks', sub: 'Skips the maze straight to the clearing, but creeping dread deals 2 Damage.', to: 'FOR_01A_GHOST_PATH' }
+          ];
+          if (canBurnMemory()) {
+            opts.push({ label: '[Lantern — Burn 1 Memory] Open the secret Kodama spirit path', sub: 'Discover Yumi’s hidden shrine ([YUMI_LULLABY] + Healing Poultice).', to: 'FOR_02_KODAMA_SHRINE', accent: 'sky' });
+          }
+          return opts;
+        }
+      },
+
+      FOR_01A_GHOST_PATH: {
+        quest: 'Quest 2: Whispering Forest', title: 'The Ghost Path',
+        prose: () => `
+          <p>Even unlit, the Lantern’s pale coal ripples the illusory bamboo apart. Tiny pale <strong>Kodama</strong> tree spirits rattle their round heads and point down a mossy deer track—yet walking half-blind through the veil lets icy dread gnaw straight through your cloak before you emerge at a stone clearing.</p>
+        `,
+        onEnter: () => {
+          runOnceForSection('FOR_01A_GHOST_PATH', () => {
+            if (state.consumables.incense <= 0) {
+              state.flags.enteredSectionOnce['FOR_01A_DONE'] = true;
+              changeHp(-2, 'Chill of the Mist');
+              if (state.hp <= 0) goToSection('DEATH');
+            }
+          });
+        },
+        renderCustom: () => {
+          if (state.flags.enteredSectionOnce['FOR_01A_DONE']) return '';
+          return `
+            <div class="p-4 rounded-xl bg-sky-950/40 border border-sky-500/35 space-y-3">
+              <p class="text-sm text-sky-200 font-semibold">Spiritual Dread: The icy mist deals 2 Damage!</p>
+              <div class="flex flex-wrap gap-2">
+                <button onclick="resolveGhostPath(true)" class="px-4 py-2 rounded-lg bg-sky-700 hover:bg-sky-600 text-white text-xs font-semibold">Burn 1 Incense Ward (0 Damage)</button>
+                <button onclick="resolveGhostPath(false)" class="px-4 py-2 rounded-lg bg-stone-800 hover:bg-stone-700 text-stone-200 text-xs font-semibold">Endure (−2 Health)</button>
+              </div>
+            </div>
+          `;
+        },
+        choices: () => state.flags.enteredSectionOnce['FOR_01A_DONE']
+          ? [{ label: 'Step into the Clearing of Statues', to: 'FOR_07_JIZO_CLEARING' }]
+          : []
+      },
+
+      FOR_02_KODAMA_SHRINE: {
+        quest: 'Quest 2: Whispering Forest', title: 'Yumi’s Forgotten Shrine',
+        prose: () => `
+          <p>You hold the iron Lantern aloft and breathe softly upon its sapphire heart.</p>
+          ${state.flags.enteredSectionOnce['FOR_02_PAID'] ? `
+            <p>The bamboo parts onto a forgotten pebble road. Rattling Kodama bow and guide you to a tiny red-peeling wayside shrine beneath an ancient plum tree. Inside rest a bundle of dried herbs (<strong>Healing Poultice</strong>) and a cedar plaque carved in Yumi’s neat hand. As your blue flame passes over the wood, a gentle, haunting lullaby drifts through the hollow—the human song Yumi sang to keep the winter dark at bay.</p>
+          ` : ''}
+        `,
+        renderCustom: () => {
+          if (state.flags.enteredSectionOnce['FOR_02_PAID']) return '';
+          return renderMemoryBurnPicker('Choose 1 Memory to open the hidden Kodama path:', (memId) => {
+            burnSpecificMemory(memId);
+            state.flags.enteredSectionOnce['FOR_02_PAID'] = true;
+            addKeyword('YUMI_LULLABY');
+            state.consumables.poultice += 1;
+            pushBanner('Gained Healing Poultice (+8 HP outside combat) & [YUMI_LULLABY]!');
+            renderCurrentSection();
+          });
+        },
+        choices: () => state.flags.enteredSectionOnce['FOR_02_PAID']
+          ? [{ label: 'Follow the Kodama to the Clearing of Statues', to: 'FOR_07_JIZO_CLEARING' }]
+          : []
+      },
+
+      FOR_03_MAZE: {
+        quest: 'Quest 2: Whispering Forest', title: 'The Mist Maze',
+        prose: () => `
+          <p>The bamboo shifts shut behind your sandals, leaving three identical mist-choked tunnels yawning ahead. Listening closely beneath the knocking stalks, you catch three distinct signs.</p>
+        `,
+        choices: () => [
+          { label: 'Left tunnel — follow the sound of a crying child', to: 'FOR_04_STONE_TRAP' },
+          { label: 'Right tunnel — follow the warm scent of woodsmoke and roasting fish', to: 'FOR_05_TANUKI' },
+          { label: '[Brawn] Center wall — hack straight through the bamboo (Brawn Test TN 8)', to: 'FOR_04B_THICKET' }
+        ]
+      },
+
+      FOR_04_STONE_TRAP: {
+        quest: 'Quest 2: Whispering Forest', title: 'The Weeping Stone',
+        prose: () => `
+          <p>You rush into a small clearing—only to find an empty woven basket sitting in the mud. Flipping open its lid reveals a smooth river stone painted with a crude red infant’s face. Its painted mouth splits open and <strong>shrieks</strong>, exploding in a burst of stinging shale before the bamboo forces you back to the fork!</p>
+        `,
+        onEnter: () => {
+          const dmg = Math.max(0, 2 - getTrapReduction());
+          if (dmg === 0) {
+            state.flags.enteredSectionOnce['FOR_04_RESOLVED_' + Date.now()] = true;
+            pushBanner('Jade Skull Toggle reduced Weeping Stone trap damage to 0!');
+          } else if (state.consumables.incense <= 0) {
+            changeHp(-dmg, 'Weeping Stone Trap');
+            if (state.hp <= 0) goToSection('DEATH');
+          } else {
+            state.flags.stoneTrapPending = true;
+          }
+        },
+        renderCustom: () => {
+          if (!state.flags.stoneTrapPending) return '';
+          const dmg = Math.max(0, 2 - getTrapReduction());
+          return `
+            <div class="p-4 rounded-xl bg-amber-950/40 border border-amber-500/35 space-y-3">
+              <p class="text-sm text-amber-200 font-semibold">Trap Triggered: Exploding Weeping Stone deals ${dmg} Damage!</p>
+              <div class="flex flex-wrap gap-2">
+                <button onclick="resolveStoneTrap(true)" class="px-4 py-2 rounded-lg bg-sky-700 hover:bg-sky-600 text-white text-xs font-semibold">Burn 1 Incense Ward (0 Damage)</button>
+                <button onclick="resolveStoneTrap(false)" class="px-4 py-2 rounded-lg bg-stone-800 hover:bg-stone-700 text-stone-200 text-xs font-semibold">Take ${dmg} Damage</button>
+              </div>
+            </div>
+          `;
+        },
+        choices: () => state.flags.stoneTrapPending ? [] : [{ label: 'Return to the Mist Maze fork', to: 'FOR_03_MAZE' }]
+      },
+
+      FOR_04B_THICKET: {
+        quest: 'Quest 2: Whispering Forest', title: 'The Endless Thicket',
+        prose: () => `
+          <p>You draw your steel and carve straight into the emerald wall, yet fresh stalks knit behind your heels and the bamboo ahead turns iron-hard. Only one explosive, clean strike will break the thicket’s heart.</p>
+        `,
+        onEnter: () => {
+          if (!state.skillState) {
+            initSkillTest({
+              title: 'Sever the Heart of the Thicket', stat: 'brawn', tn: 8,
+              passText: 'Pouring every ounce of strength into one sweeping stroke, you split a pale central stalk with a chime like shattering glass—breaking the maze open ahead!',
+              failText: 'Knotted stalks whip back across your arms (−2 Health) and force you panting back to the three-way fork.',
+              onResolve: (passed) => { if (!passed) changeHp(-2, 'Endless Thicket'); },
+              passTo: 'FOR_07_JIZO_CLEARING', failTo: 'FOR_03_MAZE'
+            });
+          }
+        }
+      },
+
+      FOR_05_TANUKI: {
+        quest: 'Quest 2: Whispering Forest', title: 'The Tanuki’s Campfire',
+        prose: () => `
+          <p>In a snug hollow beneath colossal cedar roots sits a man-sized badger in a battered straw pilgrim’s hat—a <strong>Tanuki</strong>—roasting river trout beside a jug of sake. “Lost, samurai?” he grins. “I know the root-gate out of this maze, <em>and</em> a neat trick to fool my pompous cousin Sojobo—for a fair trade!”</p>
+        `,
+        choices: () => {
+          const opts = [];
+          if (state.gold >= 20) {
+            opts.push({ label: '[Gold] Toss him 20 Gold', sub: 'Receive [Tanuki’s Gifted Leaf] (lets you skip Sojobo!).', to: 'FOR_05A_TANUKI_GOLD' });
+          } else {
+            opts.push({ label: '[Gold] Pay 20 Gold (Insufficient Gold)', sub: `You currently have ${state.gold} Gold.`, disabled: true });
+          }
+          if (canBurnMemory()) {
+            opts.push({ label: '[Lantern — Burn 1 Memory] Trade him a cherished story from your past', sub: 'Receive [Tanuki’s Gifted Leaf] AND a free Warrior’s Whetstone (3 uses)!', to: 'FOR_05B_TANUKI_MEMORY', accent: 'sky' });
+          }
+          opts.push({ label: '[Combat] Draw your blade and force the truth out of him', sub: 'Non-lethal duel for a [Stolen Leaf].', to: 'FOR_06_TANUKI_FIGHT' });
+          return opts;
+        }
+      },
+
+      FOR_05A_TANUKI_GOLD: {
+        quest: 'Quest 2: Whispering Forest', title: 'The Silver-Veined Leaf',
+        prose: () => `
+          <p>The Tanuki snatches your twenty coins out of mid-air, flips a crisp silver-veined bamboo leaf into your palm, points toward a mossy tunnel beneath the cedar roots, and vanishes in a cheerful swirl of dry leaves.</p>
+        `,
+        onEnter: () => runOnceForSection('FOR_05A_TANUKI_GOLD', () => { changeGold(-20); addQuestItem('Tanuki’s Gifted Leaf'); }),
+        choices: () => [{ label: 'Crawl through the root tunnel beyond the maze', to: 'FOR_07_JIZO_CLEARING' }]
+      },
+
+      FOR_05B_TANUKI_MEMORY: {
+        quest: 'Quest 2: Whispering Forest', title: 'A Taste of the Past',
+        prose: () => `
+          <p>The Tanuki’s bright eyes widen like moons as you set the Lantern beside the campfire.</p>
+          ${state.flags.enteredSectionOnce['FOR_05B_PAID'] ? `
+            <p>A silver thread of your past curls gently across the flames into his clay jug. Suddenly solemn and ancient, the badger bows low. “Sweet as mountain spring water. Take my leaf—and this fine warrior’s whetstone left by my fire fifty winters back.” He gestures toward the root tunnel and dissolves into laughing wind.</p>
+          ` : ''}
+        `,
+        renderCustom: () => {
+          if (state.flags.enteredSectionOnce['FOR_05B_PAID']) return '';
+          return renderMemoryBurnPicker('Choose 1 Memory to trade to the Tanuki:', (memId) => {
+            burnSpecificMemory(memId);
+            state.flags.enteredSectionOnce['FOR_05B_PAID'] = true;
+            addQuestItem('Tanuki’s Gifted Leaf');
+            state.consumables.whetstone += 3;
+            pushBanner('Gained Warrior’s Whetstone (3 uses)!');
+            renderCurrentSection();
+          });
+        },
+        choices: () => state.flags.enteredSectionOnce['FOR_05B_PAID']
+          ? [{ label: 'Crawl through the root tunnel beyond the maze', to: 'FOR_07_JIZO_CLEARING' }]
+          : []
+      },
+
+      FOR_06_TANUKI_FIGHT: {
+        quest: 'Quest 2: Whispering Forest', title: 'Mirror Duel in the Smoke',
+        prose: () => `
+          <p>With a theatrical sigh, the Tanuki vaults into the campfire smoke and transforms mid-air into a grinning mirror duplicate of <strong>you</strong>—complete with a swishing striped tail beneath his cloak!</p>
+        `,
+        onEnter: () => {
+          startCombat({
+            id: 'for_tanuki', title: 'Tanuki Elder',
+            enemies: [{ name: 'Tanuki Elder', def: 7, hp: 10, dmg: 2 }],
+            isTanuki: true, winSection: 'FOR_07_JIZO_CLEARING',
+            intro: 'SPECIAL — Drunken Mist: Double 1s deal +1 extra Damage. Defeat is non-lethal!'
+          });
+        }
+      },
+
+      FOR_07_JIZO_CLEARING: {
+        quest: 'Quest 2: Whispering Forest', title: 'The Clearing of Statues',
+        prose: () => `
+          <p>You emerge into a silent circular clearing ringed by dozens of red-bibbed stone <strong>Jizo</strong> statues surrounding a tall unlit stone lantern. The moment your sandal touches the grass, flat black silhouettes peel themselves from the stone—<strong>Shadow People</strong> with glowing white eyes, circling to bar the path ahead.</p>
+        `,
+        choices: () => {
+          const opts = [
+            { label: '[Steel] Draw your weapon and cut through them', sub: 'Incorporeal foes (Physical Damage halved unless wielding Sanctified Katana).', to: 'FOR_07A_SHADOW_FIGHT' }
+          ];
+          if (canBurnMemory()) {
+            opts.push({ label: '[Lantern — Burn 1 Memory] Incinerate the shadows instantly', sub: 'Bypass combat cleanly with sapphire fire.', to: 'FOR_07B_SHADOW_LANTERN', accent: 'sky' });
+          }
+          opts.push({ label: '[Spirit] Sheathe your steel and chant a Sutra for their peace', sub: 'Succeeds peacefully if Karma is +1 or higher; otherwise triggers combat.', to: 'FOR_07C_SHADOW_SUTRA', accent: 'emerald' });
+          return opts;
+        }
+      },
+
+      FOR_07A_SHADOW_FIGHT: {
+        quest: 'Quest 2: Whispering Forest', title: 'The Shadow Horde',
+        prose: () => `
+          <p>The pale-eyed shadows surge inward like freezing black surf, their touch biting straight through cloth and armor!</p>
+        `,
+        onEnter: () => {
+          runOnceForSection('FOR_07A_SHADOW_FIGHT', () => {
+            startCombat({
+              id: 'for_shadows', title: 'Shadow Horde',
+              enemies: [{ name: 'Shadow Horde', def: 7, hp: 6, dmg: 2, spiritDmg: true, incorporeal: true }],
+              winSection: 'FOR_08_SCROLL',
+              intro: 'Incorporeal + Spirit Damage! Physical damage is halved (min 1) unless wielding the Sanctified Katana.'
+            });
+          });
+        }
+      },
+
+      FOR_07B_SHADOW_LANTERN: {
+        quest: 'Quest 2: Whispering Forest', title: 'Sapphire Fire in the Grove',
+        prose: () => `
+          <p>You cannot duel smoke with iron. Raising the Lantern high, you unleash its blinding light.</p>
+          ${state.flags.enteredSectionOnce['FOR_07B_PAID'] ? `<p>A silent wave of sapphire fire sweeps the grove, dissolving the Shadow People like morning frost under a summer sun. Only damp red bibs fluttering on quiet stone remain.</p>` : ''}
+        `,
+        renderCustom: () => {
+          if (state.flags.enteredSectionOnce['FOR_07B_PAID']) return '';
+          return renderMemoryBurnPicker('Choose 1 Memory to incinerate the Shadow Horde:', (memId) => {
+            burnSpecificMemory(memId);
+            state.flags.enteredSectionOnce['FOR_07B_PAID'] = true;
+            renderCurrentSection();
+          });
+        },
+        choices: () => state.flags.enteredSectionOnce['FOR_07B_PAID']
+          ? [{ label: 'Inspect the central stone lantern', to: 'FOR_08_SCROLL' }]
+          : []
+      },
+
+      FOR_07C_SHADOW_SUTRA: {
+        quest: 'Quest 2: Whispering Forest', title: 'Sutra of Returning Light',
+        prose: () => state.karma >= 1
+          ? `<p>You kneel in the wet grass and chant the <em>Sutra of Returning Light</em>. Warmth and genuine mercy steady your voice. One by one, the Shadow People halt, bow deeply in silent gratitude, and sink peacefully back beneath the Jizo stones.</p>`
+          : `<p>Your syllables ring hollow across the clearing. Too much cold blood stains your hands for the dead to trust your prayers. <em>“Liar… Butcher…”</em> they hiss—and lunge straight for your throat!</p>`,
+        choices: () => state.karma >= 1
+          ? [{ label: 'Rise and inspect the central stone lantern', to: 'FOR_08_SCROLL' }]
+          : [{ label: 'Draw your blade and fight!', to: 'FOR_07A_SHADOW_FIGHT' }]
+      },
+
+      FOR_08_SCROLL: {
+        quest: 'Quest 2: Whispering Forest', title: 'The Scroll of Gale Slash',
+        prose: () => `
+          <p>Inside the unlit firebox of the central stone lantern rest <strong>25 Gold</strong> in ancient shrine coins and a lacquered bamboo scroll case. Unrolling the mulberry paper reveals the high-mountain sword art of <strong>Gale Slash</strong>—footwork so swift your steel throws a crescent of compressed wind straight into the sky.</p>
+        `,
+        onEnter: () => {
+          runOnceForSection('FOR_08_SCROLL', () => {
+            addKeyword('Gale Slash');
+            state.speed += 1;
+            pushBanner('Gale Slash learned! +1 Speed permanently & once per combat add +2 to Attack Roll (hits flying foes!).');
+            changeGold(25);
+          });
+        },
+        choices: () => [{ label: 'Approach the colossal ancient cedar ahead', to: 'FOR_09_SOJOBO' }]
+      },
+
+      FOR_09_SOJOBO: {
+        quest: 'Quest 2: Whispering Forest', title: 'Sojobo, King of the Tengu',
+        prose: () => `
+          <p>Perched lazily atop the mossy bough of a sky-scraping cedar sits a crimson-faced ascetic with a hawk-beak nose and immense glossy black wings—<strong>Sojobo</strong>, King of the Tengu.</p>
+          <p>“You reek of wet iron and old regret, little Ronin,” he booms, fanning cold eddies of mist around your boots. “You seek my seal to climb to Yumi’s peak? Hah! She sits far beyond mud-bound mortals.”</p>
+        `,
+        choices: () => {
+          const opts = [
+            { label: '[Test of Strength] “I have the strength to carve my own road.”', sub: 'Brawn Test TN 8 (Pass: Advantage in Boss Fight; Fail: −2 Health).', to: 'FOR_09A_STRENGTH' },
+            { label: '[Test of Heart] “I climb to save her, not butcher her.”', sub: 'WARNING: Resets Karma to 0 (Neutral), but lowers Sojobo’s starting Health by 2.', to: 'FOR_09B_HEART' }
+          ];
+          if (hasQuestItem('Tanuki’s Gifted Leaf') || hasQuestItem('Stolen Leaf')) {
+            opts.push({ label: '[Present Leaf] Hold up the Tanuki’s bamboo leaf', sub: 'Show Sojobo the token from his cousin.', to: 'FOR_09C_LEAF', accent: 'emerald' });
+          }
+          return opts;
+        }
+      },
+
+      FOR_09A_STRENGTH: {
+        quest: 'Quest 2: Whispering Forest', title: 'The Gale Wall',
+        prose: () => `
+          <p>Sojobo snaps his great feather fan downward, unleashing a concentrated gale-force wall of mountain wind straight at your chest!</p>
+        `,
+        onEnter: () => {
+          if (!state.flags.enteredSectionOnce['FOR_09A_DONE'] && !state.skillState) {
+            initSkillTest({
+              title: 'Endure Sojobo’s Gale', stat: 'brawn', tn: 8,
+              passText: 'Driving your heels behind a cedar root, you refuse to budge an inch. “Solid as granite!” Sojobo grins. You start the Boss Fight with Advantage!',
+              failText: 'The thunderous blast hurls you against the cedar trunk (−2 Health). “Weak!” Sojobo mocks as he leaps down.',
+              onResolve: (passed) => {
+                state.flags.enteredSectionOnce['FOR_09A_DONE'] = true;
+                if (passed) state.flags.sojoboAdv = true;
+                else changeHp(-2, 'Sojobo’s Gale');
+              },
+              passTo: 'FOR_10_SOJOBO_BOSS', failTo: 'FOR_10_SOJOBO_BOSS'
+            });
+          }
+        }
+      },
+
+      FOR_09B_HEART: {
+        quest: 'Quest 2: Whispering Forest', title: 'The Empty Vessel',
+        prose: () => `
+          <p>Sojobo glides silently down to the mossy roots. “To face the Void, you must carry neither fury nor pity—both are handles the shadow uses to snap your mind. Empty your cup, Ronin.” Letting go of wrath and mercy alike, your Karma settles to <strong>0 (Neutral)</strong>. Approving, the Tengu bows to test you with tempered restraint (starts at 12 Health).</p>
+        `,
+        onEnter: () => {
+          runOnceForSection('FOR_09B_HEART', () => {
+            state.karma = 0;
+            state.flags.sojoboHeart = true;
+            pushBanner('Karma reset to 0 (Neutral). Sojobo starts the duel at 12 Health.');
+          });
+        },
+        choices: () => [{ label: 'Begin the sparring duel with Sojobo', to: 'FOR_10_SOJOBO_BOSS' }]
+      },
+
+      FOR_09C_LEAF: {
+        quest: 'Quest 2: Whispering Forest', title: 'The Cousin’s Token',
+        prose: () => hasQuestItem('Tanuki’s Gifted Leaf')
+          ? `<p>Sojobo sniffs the silver-veined leaf and bursts into booming laughter that shakes pine needles from the canopy! “Ha! Warm sake and fair trade—you amused that stingy old badger? Anyone nimble enough to earn my cousin’s respect needs no bruises from me! Pass freely, clever Ronin!”</p>`
+          : `<p>The air turns freezing as Sojobo smells the crumpled leaf. “Scorched fur and bruised pride! You didn’t bargain with my cousin—you beat him and snatched his token like a thief!” Iron ribs snap open across his war-fan. “Let the wind teach you manners!”</p>`,
+        choices: () => hasQuestItem('Tanuki’s Gifted Leaf')
+          ? [{ label: 'Skip Boss Fight — Accept the Wind King’s Seal', to: 'FOR_12_SOJOBO_TRUTH', accent: 'emerald' }]
+          : [{ label: 'Raise your steel against the furious Wind King!', to: 'FOR_10_SOJOBO_BOSS' }]
+      },
+
+      FOR_10_SOJOBO_BOSS: {
+        quest: 'Quest 2: Whispering Forest', title: 'Boss: The Wind King',
+        prose: () => `
+          <p>Spreading his black wings, Sojobo vaults skyward with green spirit-wind crackling along his war-fan. “Come, earthbound blade—show me if your steel can cut the sky!”</p>
+        `,
+        onEnter: () => {
+          if (state.pausedSojoboCombat) {
+            state.combat = state.pausedSojoboCombat;
+            state.pausedSojoboCombat = null;
+            return;
+          }
+          if (!state.combat) {
+            startCombat({
+              id: 'boss_sojobo', title: 'Sojobo, King of the Tengu',
+              enemies: [{ name: 'Sojobo', def: 8, hp: state.flags.sojoboHeart ? 12 : 14, dmg: 3 }],
+              advantage: state.flags.sojoboAdv,
+              isSojobo: true, winSection: 'FOR_12_SOJOBO_TRUTH',
+              intro: 'AERIAL ACE: On even rounds (2, 4, 6...), Sojobo flies high — hit him with Gale Slash or a Spirit Talisman, or brace and take 1 Damage.'
+            });
+          }
+        }
+      },
+
+      FOR_11_ILLUSION: {
+        quest: 'Quest 2: Whispering Forest', title: 'The Mirage Split',
+        prose: () => `
+          <p>Sojobo claps his hands in a burst of emerald smoke! <strong>Two identical Tengu Kings</strong> step forward in perfect mirror rhythm, twin war-fans raised to strike from opposite sides. One is flesh and bone; the other is lethal wind. You have one heartbeat to choose!</p>
+        `,
+        renderCustom: () => {
+          if (state.flags.illusionBurnMode) {
+            return renderMemoryBurnPicker('Burn 1 Memory to shatter Sojobo’s mirage for 5 automatic Spirit Damage:', (memId) => {
+              burnSpecificMemory(memId);
+              state.flags.illusionBurnMode = false;
+              const p = state.pausedSojoboCombat;
+              p.enemies[0].hp = Math.max(0, p.enemies[0].hp - 5);
+              p.log.unshift('Lantern of the Unseen! Sapphire shockwave shatters the mirage for 5 automatic Spirit Damage!');
+              if (p.enemies[0].hp <= 0) {
+                state.pausedSojoboCombat = null;
+                pushBanner('Sojobo defeated by sapphire fire!');
+                goToSection('FOR_12_SOJOBO_TRUTH');
+              } else {
+                goToSection('FOR_10_SOJOBO_BOSS');
+              }
+            });
+          }
+          return '';
+        },
+        choices: () => {
+          if (state.flags.illusionBurnMode) return [];
+          const opts = [
+            {
+              label: '[Luck] Trust your gut and pick one (Roll 1d6)',
+              sub: '1–3: Wrong (take 3 − Armor Damage). 4–6: Right (deal 3 automatic Damage!).',
+              action: () => {
+                const r = rollDie();
+                const p = state.pausedSojoboCombat;
+                if (r >= 4) {
+                  p.enemies[0].hp = Math.max(0, p.enemies[0].hp - 3);
+                  pushBanner(`Rolled ${r} (Right!): Sliced through the real Sojobo for 3 automatic Damage!`);
+                  p.log.unshift(`Mirage broken (rolled ${r}) — dealt 3 automatic Damage!`);
+                  if (p.enemies[0].hp <= 0) { state.pausedSojoboCombat = null; goToSection('FOR_12_SOJOBO_TRUTH'); return; }
+                } else {
+                  const dmg = Math.max(1, 3 - getArmor());
+                  changeHp(-dmg, `Sojobo’s Mirage (rolled ${r})`);
+                  p.log.unshift(`Mirage fooled you (rolled ${r}) — took ${dmg} Damage!`);
+                  if (state.hp <= 0) { state.pausedSojoboCombat = null; goToSection('DEATH'); return; }
+                }
+                goToSection('FOR_10_SOJOBO_BOSS');
+              }
+            }
+          ];
+          if (hasKeyword('PITY') || hasKeyword('YUMI_LULLABY')) {
+            opts.push({
+              label: '[Insight] Watch their eyes, not their fans (Requires [PITY] or [YUMI_LULLABY])',
+              sub: 'Spot the soulless reflection instantly — return with Advantage (auto-hit next attack)!',
+              accent: 'emerald',
+              action: () => {
+                state.pausedSojoboCombat.advantage = true;
+                state.pausedSojoboCombat.log.unshift('Insight! You spotted the hollow reflection — your next attack hits automatically!');
+                pushBanner('Mirage shattered cleanly! Returned with Advantage.');
+                goToSection('FOR_10_SOJOBO_BOSS');
+              }
+            });
+          }
+          if (canBurnMemory()) {
+            opts.push({
+              label: '[Lantern — Burn 1 Memory] Shatter the illusion with sapphire fire',
+              sub: 'Deals 5 automatic Spirit Damage straight to the real Sojobo!',
+              accent: 'sky',
+              action: () => { state.flags.illusionBurnMode = true; renderCurrentSection(); }
+            });
+          }
+          return opts;
+        }
+      },
+
+      FOR_12_SOJOBO_TRUTH: {
+        quest: 'Quest 2 Complete', title: 'The Truth of the Mountain',
+        prose: () => `
+          <p>“Enough, Ronin—you have earned the Wind’s Seal.” Sojobo plucks a glossy obsidian pinion—<strong>The Black Feather</strong>—and lays it beside his compact spirit-woven <strong>Fan of Galeforce</strong>.</p>
+          <p>Leaning close, his golden gaze pierces yours. “Remember this at the summit: the Void did not shatter Yumi’s doors. Left alone for ten silent winters while the valley forgot her, <strong>Yumi invited the dark inside herself</strong> rather than bear another winter alone.”</p>
+          <p>Returning to the Broken Shrine, the forest mist clears behind you. Your Health is restored to <strong>20/20</strong>. Choose your permanent <strong>Level Up</strong> upgrade below!</p>
+        `,
+        onEnter: () => {
+          runOnceForSection('FOR_12_SOJOBO_TRUTH', () => {
+            addKeyword('TRUTH');
+            addQuestItem('The Black Feather');
+            equipAccessory({ id: 'fan', name: 'Fan of Galeforce', spiritBonus: 1, desc: '+1 Spirit; negate 1 miss/combat' });
+            addKeyword('SEAL_WIND');
+            state.flags.teaSpeed = false;
+            state.hp = state.maxHp;
+            state.levelUpPending = true;
+          });
+        },
+        renderCustom: () => state.levelUpPending ? renderLevelUpPanel('FOR_12_SOJOBO_TRUTH') : '',
+        choices: () => {
+          if (state.levelUpPending) return [];
+          if (hasKeyword('SEAL_FAMINE')) {
+            return [{ label: 'Both Seals Broken — Approach the Open Summit Gates', to: 'SUM_01_OPEN_GATE', accent: 'red' }];
+          }
+          return [{
+            label: 'Return to the Broken Shrine Hub (Tea Ceremony refreshed)',
+            action: () => { removeKeyword('SATIATED'); goToSection('HUB_COURTYARD'); }
+          }];
+        }
+      },
+
+      /* ======================== FINALE: THE SUMMIT ======================== */
+      SUM_01_OPEN_GATE: {
+        quest: 'Finale: The Summit of Ash', title: 'The Open Gates',
+        prose: () => `
+          <p>You return to the Broken Shrine holding both broken Seals,
